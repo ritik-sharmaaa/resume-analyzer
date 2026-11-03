@@ -632,7 +632,8 @@ const Pages = {
         ${this.topbar('Result')}
         <div class="body">
           <div class="empty">
-            <p class="empty-text">No result to display.</p>
+            <h1 class="page-h1">No result yet</h1>
+            <p class="empty-text">Analyze a resume to see your score and what to improve.</p>
             <a class="btn btn-primary" style="margin-top:14px" href="#analyzer">Analyze a resume</a>
           </div>
         </div>
@@ -766,7 +767,7 @@ const Pages = {
           <div class="profile-header">
             <div class="avatar-lg">${UI.esc(u?.initials||'?')}</div>
             <div style="min-width:0">
-              <div class="profile-name">${UI.esc(u?.name || 'Add your name')}</div>
+              <h1 class="profile-name">${UI.esc(u?.name || 'Add your name')}</h1>
               <div class="profile-email">${UI.esc(u?.email)}</div>
             </div>
           </div>
@@ -814,8 +815,8 @@ const Pages = {
     return `
     ${this.pubNav()}
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px">
-      <div style="font-family:var(--f-serif);font-size:5rem;color:var(--ink-3);margin-bottom:12px">404</div>
-      <p style="color:var(--ink-3);margin-bottom:20px">Page not found</p>
+      <div style="font-family:var(--f-serif);font-size:5rem;color:var(--ink-3);margin-bottom:12px" aria-hidden="true">404</div>
+      <h1 class="page-h1" style="margin-bottom:20px">Page not found</h1>
       <a class="btn btn-primary" href="#home">Go home</a>
     </div>`;
   },

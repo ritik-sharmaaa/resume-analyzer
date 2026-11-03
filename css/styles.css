@@ -15,8 +15,8 @@
   --line-hover:  rgba(255,255,255,0.14);
 
   --ink:         #e8e6e1;
-  --ink-2:       #9c9a95;
-  --ink-3:       #5a5956;
+  --ink-2:       #b3b1ab;
+  --ink-3:       #8f8d88;
 
   --green:       #4ade80;
   --green-bg:    rgba(74,222,128,0.08);
@@ -640,7 +640,7 @@ textarea.input { resize: vertical; min-height: 110px; }
 .auth-title { font-family: var(--f-serif); font-size: 1.7rem; text-align: center; margin-bottom: 5px; }
 .auth-sub { font-size: 0.84rem; color: var(--ink-3); text-align: center; margin-bottom: 24px; }
 .auth-switch { text-align: center; font-size: 0.84rem; color: var(--ink-3); margin-top: 16px; }
-.auth-switch a { color: var(--ink); cursor: pointer; }
+.auth-switch a { color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .auth-switch a:hover { text-decoration: underline; }
 
 /* ── Toast ── */
@@ -730,7 +730,7 @@ textarea.input { resize: vertical; min-height: 110px; }
 
 /* ── Profile ── */
 .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
-.profile-name { font-family: var(--f-serif); font-size: 1.5rem; }
+.profile-name { font-family: var(--f-serif); font-size: 1.5rem; font-weight: 400; }
 .profile-email { font-size: 0.84rem; color: var(--ink-3); margin-top: 2px; }
 
 /* ── Page text ── */

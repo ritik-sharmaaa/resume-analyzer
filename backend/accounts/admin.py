@@ -27,3 +27,10 @@ class SocialAccountAdmin(admin.ModelAdmin):
 class EmailOTPAdmin(admin.ModelAdmin):
     list_display = ["email", "created_at", "expires_at", "attempts", "used"]
     readonly_fields = ["email", "code_hash", "created_at", "expires_at", "attempts", "used"]
+
+    # Codes are created only by the sign-in flow.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

@@ -85,6 +85,7 @@ class EmailOTP(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        verbose_name = "email sign-in code"
 
     @classmethod
     def issue(cls, email):

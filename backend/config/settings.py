@@ -124,7 +124,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_THROTTLE_RATES": {
-        "otp_request": os.getenv("THROTTLE_OTP_REQUEST", "10/hour"),
+        "otp_request": os.getenv("THROTTLE_OTP_REQUEST", "30/hour"),
         "otp_verify": os.getenv("THROTTLE_OTP_VERIFY", "30/hour"),
         "social": "60/hour",
         "analyze": os.getenv("THROTTLE_ANALYZE", "30/day"),
