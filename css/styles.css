@@ -795,3 +795,38 @@ textarea.input { resize: vertical; min-height: 110px; }
   .cta-title { font-size: 1.7rem; }
   .h-card { flex-wrap: wrap; }
 }
+
+/* ── Sign in ── */
+.social { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.g-btn { display: flex; justify-content: center; min-height: 44px; }
+.btn-apple { background: #fff; color: #000; font-weight: 500; gap: 8px; }
+.btn-apple:hover { background: #ececec; }
+.or { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--ink-3); font-size: 0.75rem; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.code-input { font-size: 1.3rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.code-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.link-btn { background: none; color: var(--ink-2); font-size: 0.8rem; padding: 4px 0; }
+.link-btn:hover:not(:disabled) { color: var(--ink); text-decoration: underline; }
+.link-btn:disabled { color: var(--ink-3); cursor: default; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Score breakdown ── */
+.bars { display: flex; flex-direction: column; gap: 12px; }
+.bar-head { display: flex; justify-content: space-between; font-size: 0.84rem; }
+.bar-w { color: var(--ink-3); font-size: 0.75rem; margin-left: 4px; }
+
+/* ── Improvements ── */
+.improve-card { border-color: var(--line-hover); }
+.improve-list { list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: imp; }
+.improve { background: var(--bg-3); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; counter-increment: imp; }
+.improve-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.improve-top::before { content: counter(imp) '.'; font-family: var(--f-serif); font-size: 1.05rem; color: var(--ink-2); }
+.improve-area { font-size: 0.78rem; color: var(--ink-2); }
+.improve-issue { font-size: 0.86rem; color: var(--ink); line-height: 1.6; margin-bottom: 6px; }
+.improve-fix { font-size: 0.86rem; color: var(--ink-2); line-height: 1.6; }
+.improve-fix span { color: var(--green); font-weight: 600; }
+.prio { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid; }
+.prio-high   { color: var(--red);   background: var(--red-bg);   border-color: var(--red-line); }
+.prio-medium { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-line); }
+.prio-low    { color: var(--ink-2); background: var(--bg-4);     border-color: var(--line); }

@@ -4,13 +4,15 @@
 
 const ICONS = {
   menu: `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-  upload: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  upload: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  apple: `<svg width="16" height="16" viewBox="0 0 814 1000" aria-hidden="true"><path fill="currentColor" d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-157 124s-87-40-166-40c-77 0-104 41-167 41s-107-57-157-128C40 789 0 670 0 557 0 375 118 279 235 279c62 0 114 41 153 41 37 0 95-43 166-43 27 0 124 2 188 64zM554 171c29-35 50-83 50-131 0-7-1-13-2-19-48 2-104 32-138 72-27 30-52 79-52 128 0 7 1 15 2 17 3 1 8 1 13 1 43 0 97-29 127-68z"/></svg>`
 };
 
 const Pages = {
-  current: null, // report shown on the result page
+  current: null,  // report shown on the result page
+  _seq: 0,
 
-  render(page) {
+  async render(page) {
     const root = document.getElementById('app');
     if (!root) return;
     const map = {
@@ -21,16 +23,36 @@ const Pages = {
       privacy: 'privacy', terms: 'terms'
     };
     const name = map[page] || 'notFound';
-    root.innerHTML = this[name]();
+    const seq = ++this._seq;
+    let html;
+    try {
+      html = await this[name]();
+    } catch (err) {
+      html = this.errorPage(err);
+    }
+    if (seq !== this._seq) return; // a newer navigation finished first
+    root.innerHTML = html;
     document.title = this.titles[name] ? `${this.titles[name]} | ResumeAI` : 'ResumeAI | Resume analysis with Google Gemini';
     this.bind(page);
   },
 
   titles: {
-    about: 'About', features: 'Features', contact: 'Contact', login: 'Log in',
-    signup: 'Sign up', dashboard: 'Dashboard', analyzer: 'Analyze resume',
+    about: 'About', features: 'Features', contact: 'Contact', login: 'Sign in',
+    signup: 'Create account', dashboard: 'Dashboard', analyzer: 'Analyze resume',
     result: 'Analysis result', profile: 'Profile', privacy: 'Privacy Policy',
     terms: 'Terms and Conditions', notFound: 'Page not found'
+  },
+
+  errorPage(err) {
+    const inApp = !!App.user;
+    const body = `
+      <div class="empty">
+        <p class="empty-text">${UI.esc(err?.message || 'Something went wrong.')}</p>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="App.route()">Try again</button>
+      </div>`;
+    return inApp
+      ? `<div class="app">${this.sidebar('')}<div class="main">${this.topbar('Error')}<div class="body">${body}</div></div></div>`
+      : `${this.pubNav()}<main style="padding-top:60px"><section class="section">${body}</section></main>`;
   },
 
   // ── Shared: Public Nav ──────────────────────────────────
@@ -93,7 +115,7 @@ const Pages = {
         <div class="user-row">
           <div class="avatar">${UI.esc(u?.initials||'?')}</div>
           <div style="min-width:0">
-            <div class="user-name-sm">${UI.esc(u?.name||'User')}</div>
+            <div class="user-name-sm">${UI.esc(u?.name||'Add your name')}</div>
             <div class="user-email-sm">${UI.esc(u?.email||'')}</div>
           </div>
         </div>
@@ -144,7 +166,7 @@ const Pages = {
         <p class="hero-badge">Uses Google Gemini</p>
         <h1 class="hero-title">Find out what your<br>resume is missing</h1>
         <p class="hero-sub">
-          Upload a PDF resume and get an estimated ATS score, the skills it lists, the skills it leaves out, and specific edits to make.
+          Upload a PDF resume and get an estimated ATS score with a list of the exact changes that would raise it.
         </p>
         <div class="hero-btns">
           <a class="btn btn-primary btn-lg" href="#${App.user?'analyzer':'signup'}">Analyze my resume</a>
@@ -152,7 +174,7 @@ const Pages = {
         </div>
 
         <div class="hero-facts">
-          ${[['Your own API key','Analysis runs on Google Gemini'],['Stored on your device','Reports stay in this browser'],['Free','No payment to use ResumeAI']].map(([v,l])=>`
+          ${[['Free','No payment needed'],['Resumes only','Other documents get no score'],['File not kept','Only your results are saved']].map(([v,l])=>`
           <div class="hero-fact">
             <div class="hero-fact-v">${v}</div>
             <div class="hero-fact-l">${l}</div>
@@ -162,16 +184,16 @@ const Pages = {
 
       <section class="section">
         <p class="section-eyebrow">What you get</p>
-        <h2 class="section-title">A score, and the reasons behind it</h2>
+        <h2 class="section-title">A score, and how to raise it</h2>
         <p class="section-sub">Each report is written for the resume you upload, so the suggestions point at your actual content.</p>
         <div class="feat-grid">
           ${[
-            ['Estimated ATS score','A score out of 100 based on keywords, formatting, how clearly your experience reads, and skill coverage.'],
+            ['Estimated ATS score','A score out of 100 built from four parts: keywords, formatting, experience and skills.'],
+            ['Changes to make','A ranked list of edits, starting with the ones that would raise your score the most.'],
             ['Skills found and missing','The skills your resume mentions, and skills that are commonly expected in your field but absent.'],
-            ['Specific suggestions','Four or five edits that refer to what is in your resume, or what is not.'],
-            ['PDF text extraction','Text is read from your PDF in the browser. Scanned image PDFs have no text layer and cannot be read.'],
-            ['History','Every analysis is saved in your browser so you can compare versions as you edit.'],
-            ['No server storage','We do not run a database. Your resume text goes only to the Gemini API, using your key.'],
+            ['Resume check','If the file is not a resume, you are told so and no score is made up.'],
+            ['History','Every analysis is saved to your account so you can compare versions as you edit.'],
+            ['Sign in with a code','No password to remember. We email you a one-time code.'],
           ].map(([title,desc])=>`
           <div class="feat-card">
             <h3 class="feat-title">${title}</h3>
@@ -183,10 +205,7 @@ const Pages = {
       <section class="section" style="padding-top:0">
         <div class="cta-box">
           <h2 class="cta-title">Ready to check your resume?</h2>
-          <p class="cta-sub">
-            You need a PDF resume and a Gemini API key. You can create a key in
-            <a class="text-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
-          </p>
+          <p class="cta-sub">All you need is your resume as a PDF with selectable text.</p>
           <a class="btn btn-primary btn-lg" href="#${App.user?'analyzer':'signup'}">Get started</a>
         </div>
       </section>
@@ -204,15 +223,15 @@ const Pages = {
         <p class="section-eyebrow">About</p>
         <h1 class="section-title">A small tool for checking resumes</h1>
         <p class="prose-lead">
-          ResumeAI reads your resume with Google Gemini and tells you what to fix. You get a score out of 100, the skills it found, the skills that are commonly expected for your field, and a short list of edits. The score is an estimate produced by an AI model. It is not taken from any employer's applicant tracking system.
+          ResumeAI reads your resume with Google Gemini and tells you what to fix. You get a score out of 100, the skills it found, the skills that are commonly expected for your field, and a ranked list of edits. The score is an estimate produced by an AI model. It is not taken from any employer's applicant tracking system.
         </p>
 
         <h2 class="section-title" style="font-size:1.6rem;margin-top:12px">How it works</h2>
         <div class="steps">
           ${[
-            ['1','Read','Your browser extracts the text from your PDF using PDF.js. The file itself is never uploaded.'],
-            ['2','Analyze','The first 4,000 characters of that text are sent, with your API key, directly to Google\'s Gemini API.'],
-            ['3','Save','The result is stored in your browser, on this device, so you can come back to it.'],
+            ['1','Read','Our server reads the text from your PDF. The file is processed in memory and is not saved.'],
+            ['2','Check','If the text does not look like a resume, it stops there and no score is given.'],
+            ['3','Analyze','The text is sent to Google\'s Gemini API, and the result is saved to your account.'],
           ].map(([n,t,d])=>`
           <div class="card">
             <div class="step-n">${n}</div>
@@ -237,13 +256,13 @@ const Pages = {
         <div class="feat-grid">
           ${[
             ['Gemini analysis','Your resume text is analyzed by Google\'s Gemini model, not a keyword counter.'],
-            ['Estimated ATS score','Weighted across keyword density, formatting signals, experience clarity and skill coverage.'],
+            ['Score breakdown','Keywords 30%, formatting 20%, experience 25%, skills 25%. You see each part.'],
+            ['Ranked improvements','Every change is marked high, medium or low impact, with the exact fix to make.'],
             ['Field-specific gaps','The model works out your field from the resume and lists relevant skills you have not mentioned.'],
-            ['Specific suggestions','Each suggestion refers to something in your resume, or something missing from it.'],
-            ['Resume check','Files that do not look like a resume are rejected before anything is sent to Gemini.'],
-            ['History','Past analyses are stored in your browser. You can view or delete each one.'],
+            ['Resume check','Invoices, letters, notes and other files are rejected. They never get a score.'],
+            ['History','Past analyses are saved to your account. View or delete any of them.'],
             ['Download report','Save any analysis as a plain text file.'],
-            ['Privacy','Your key is used for one request and not saved. Your resume is not stored on any server we run.'],
+            ['Sign in your way','Use a one-time email code, or Google or Apple where available.'],
           ].map(([t,d])=>`
           <div class="feat-card">
             <h3 class="feat-title">${t}</h3>
@@ -297,7 +316,7 @@ const Pages = {
     </main>`;
   },
 
-  // ── PRIVACY POLICY ──────────────────────────────────────
+  // ── LEGAL ───────────────────────────────────────────────
   contactLine() {
     return SITE.email
       ? `email <a class="text-link" href="mailto:${UI.esc(SITE.email)}">${UI.esc(SITE.email)}</a>`
@@ -314,54 +333,61 @@ const Pages = {
         <h1 class="section-title">Privacy Policy</h1>
         <p class="legal-date">Last updated: ${SITE.updated}</p>
 
-        <p>${who} This policy explains what happens to your information when you use the website${SITE.domain ? ` at ${UI.esc(SITE.domain)}` : ''}.</p>
+        <p>${who} This policy explains what information we collect when you use the website${SITE.domain ? ` at ${UI.esc(SITE.domain)}` : ''}, why, and what you can do about it.</p>
 
-        <h2>1. The short version</h2>
-        <p>We do not run a server database. Your account and your reports are stored in your own browser. To analyze a resume, the text of your resume is sent from your browser directly to Google's Gemini API using the API key you enter.</p>
+        <h2>1. Information we collect</h2>
+        <ul>
+          <li><strong>Account details:</strong> your email address and the name you give us. If you sign in with Google or Apple, we also store the account ID that service gives us, so we can recognise you next time. We do not receive or store a Google or Apple password.</li>
+          <li><strong>Analysis results:</strong> for each resume you analyze, we store the file name, the score and its breakdown, the summary, the skills found and missing, the strengths and the suggested changes.</li>
+          <li><strong>Sign-in codes:</strong> when you ask for an email code, we store a scrambled version of it (not the code itself) for up to one day so we can check it.</li>
+          <li><strong>Technical data:</strong> like any website, our hosting providers receive your IP address and browser details when you visit, and may keep these in request logs.</li>
+        </ul>
 
-        <h2>2. Information stored in your browser</h2>
-        <p>When you sign up, your name, email address and password are saved in your browser's local storage on the device you are using. Your analysis reports (file name, score, skills, strengths, suggestions and summary) are saved there too. This information is not sent to us. It stays on that device until you delete it.</p>
-        <p>Local storage is not encrypted. Anyone who can use your browser profile can view this information, so avoid creating an account on a shared computer and do not reuse a password you use elsewhere.</p>
+        <h2>2. Your resume file</h2>
+        <p>When you upload a resume, our server reads the text from the PDF in memory. We do not save the file or its full text. If the text looks like a resume, up to the first 12,000 characters are sent to Google's Gemini API to produce the analysis. Only the results listed above are saved to your account.</p>
 
-        <h2>3. Resume text sent to Google</h2>
-        <p>When you run an analysis, your browser extracts the text from your PDF. The PDF file itself is not uploaded anywhere. Up to the first 4,000 characters of the extracted text are sent, together with your API key, to the Google Gemini API. Google processes that request under its own terms and privacy policy, which you accepted when you created your key:</p>
+        <h2>3. Google Gemini</h2>
+        <p>Google processes the resume text under its own terms:</p>
         <ul>
           <li><a class="text-link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">Gemini API Additional Terms of Service</a></li>
           <li><a class="text-link" href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a></li>
         </ul>
-        <p>Depending on the type of Google account and plan behind your key, Google may use content sent through unpaid API services to improve its products. Read Google's terms before uploading a resume that contains information you do not want to share.</p>
+        <p>Under those terms, content sent through unpaid Gemini API services may be used by Google to improve its products, and may be reviewed by people. Do not upload a resume that contains information you are not comfortable sharing, such as ID numbers or bank details.</p>
 
-        <h2>4. Your API key</h2>
-        <p>Your Gemini API key is used for the single request you start and is not saved by ResumeAI.</p>
+        <h2>4. Why we use your information</h2>
+        <p>We use your email to sign you in and to send you sign-in codes. We use your results to show you your history. We do not sell your information, show you ads, or send marketing emails.</p>
 
-        <h2>5. Other services that load with this site</h2>
-        <p>Like any website, loading these pages involves requests to other services, which receive standard technical information such as your IP address and browser type:</p>
+        <h2>5. Services we rely on</h2>
         <ul>
-          <li>Our hosting provider, Vercel, which serves the website and may keep request logs.</li>
-          <li>Google Fonts, which provides the typefaces.</li>
-          <li>cdnjs (Cloudflare), which provides the PDF.js library used to read your PDF.</li>
+          <li>Google (Gemini API, and Sign in with Google if you choose it)</li>
+          <li>Apple (Sign in with Apple, if you choose it)</li>
+          <li>An email delivery service, to send sign-in codes</li>
+          <li>Hosting providers for the website, the server and the database</li>
+          <li>Google Fonts, which provides the typefaces</li>
         </ul>
 
-        <h2>6. Cookies and tracking</h2>
-        <p>ResumeAI does not set cookies and does not use analytics or advertising trackers. It uses browser local storage only for the purposes described in section 2.</p>
+        <h2>6. Cookies and browser storage</h2>
+        <p>ResumeAI does not use cookies for tracking, analytics or advertising. Your browser stores a sign-in token so you stay signed in. Signing out removes it.</p>
 
-        <h2>7. Deleting your information</h2>
-        <p>You can delete any report from your dashboard, and delete your whole account and all of its reports from the Profile page. You can also clear this site's data in your browser settings. Because we never receive this information, we cannot recover it once it is deleted, and we cannot delete it for you from your device.</p>
+        <h2>7. How long we keep it, and deleting it</h2>
+        <p>We keep your account and results until you delete them. You can delete any report from your dashboard, and delete your whole account from the Profile page. Deleting your account removes your account details, reports and linked Google or Apple sign-ins from our database straight away. Copies in backups and logs are removed as those expire.</p>
 
-        <h2>8. Age</h2>
+        <h2>8. Your rights</h2>
+        <p>You can ask us to access, correct or delete your information, or ask any question about how it is handled, by contacting us using the details below.</p>
+
+        <h2>9. Age</h2>
         <p>ResumeAI is intended for people aged 18 and over.</p>
 
-        <h2>9. Changes to this policy</h2>
+        <h2>10. Changes to this policy</h2>
         <p>If we change how ResumeAI handles information, we will update this page and the date at the top.</p>
 
-        <h2>10. Contact</h2>
+        <h2>11. Contact</h2>
         <p>For questions about this policy, ${this.contactLine()}.</p>
       </article>
       ${this.footer()}
     </main>`;
   },
 
-  // ── TERMS AND CONDITIONS ────────────────────────────────
   terms() {
     const who = SITE.owner ? `${UI.esc(SITE.name)}, operated by ${UI.esc(SITE.owner)}` : UI.esc(SITE.name);
     return `
@@ -375,70 +401,57 @@ const Pages = {
         <p>These terms apply to your use of ${who} ("ResumeAI", "we", "us"). By creating an account or running an analysis, you agree to them. If you do not agree, please do not use the service.</p>
 
         <h2>1. The service</h2>
-        <p>ResumeAI is a free tool that sends the text of your resume to Google's Gemini API and shows you the response: an estimated score, a list of skills, and suggestions. Accounts and reports are stored in your browser, as described in our <a class="text-link" href="#privacy">Privacy Policy</a>.</p>
+        <p>ResumeAI is a free tool that sends the text of your resume to Google's Gemini API and shows you the response: an estimated score, a list of skills, and suggested changes. How we handle your information is described in our <a class="text-link" href="#privacy">Privacy Policy</a>.</p>
 
-        <h2>2. Your API key</h2>
-        <p>You need your own Gemini API key. You are responsible for that key, for complying with Google's terms for it, and for any usage limits or charges on your Google account.</p>
+        <h2>2. Your account</h2>
+        <p>You sign in with a one-time code sent to your email, or with Google or Apple. Keep access to your email account secure, because anyone who can read your email can sign in to your ResumeAI account. An account is for one person.</p>
 
         <h2>3. Your content</h2>
         <p>You keep all rights to the resumes you upload. You confirm that you have the right to submit any resume you upload, and that if it contains another person's information, you have their permission.</p>
 
-        <h2>4. Acceptable use</h2>
-        <p>Do not use ResumeAI to break the law, to process other people's personal data without permission, to interfere with the website, or to try to get around Google's usage limits.</p>
+        <h2>4. Fair use</h2>
+        <p>To keep the service free, each account can run a limited number of analyses per day. Do not use ResumeAI to break the law, to process other people's personal data without permission, to interfere with the website or server, or to get around these limits.</p>
 
         <h2>5. AI output</h2>
         <p>Scores and suggestions are generated by an AI model and can be wrong, incomplete or inconsistent between runs. The score is an estimate. It is not produced by, and does not predict the result of, any employer's applicant tracking system. ResumeAI does not guarantee interviews, job offers or any other outcome. Use the feedback as one input and apply your own judgment.</p>
 
-        <h2>6. Availability and data loss</h2>
-        <p>The service is provided as it is and as available. We may change or stop it at any time. Because your data lives in your browser, it can be lost if you clear your browser data, change device, or use private browsing. Keep your own copy of anything important, for example by downloading reports.</p>
+        <h2>6. Availability</h2>
+        <p>The service is provided as it is and as available. We may change, limit or stop it at any time. Keep your own copy of anything important, for example by downloading reports.</p>
 
-        <h2>7. Limitation of liability</h2>
+        <h2>7. Ending your account</h2>
+        <p>You can delete your account at any time from the Profile page. We may suspend accounts that break these terms.</p>
+
+        <h2>8. Limitation of liability</h2>
         <p>To the extent permitted by law, we are not liable for any indirect or consequential loss arising from your use of ResumeAI, including loss of data or of employment opportunities. Nothing in these terms limits any rights you have that cannot be limited by law.</p>
 
-        <h2>8. Governing law</h2>
+        <h2>9. Governing law</h2>
         <p>These terms are governed by the laws of ${UI.esc(SITE.law)}.</p>
 
-        <h2>9. Changes</h2>
+        <h2>10. Changes</h2>
         <p>We may update these terms. The date at the top shows when they last changed. Continuing to use ResumeAI after a change means you accept the updated terms.</p>
 
-        <h2>10. Contact</h2>
+        <h2>11. Contact</h2>
         <p>For questions about these terms, ${this.contactLine()}.</p>
       </article>
       ${this.footer()}
     </main>`;
   },
 
-  // ── LOGIN ───────────────────────────────────────────────
-  login() {
-    return `
-    <div class="auth-wrap">
-      <div class="auth-box">
-        <div class="auth-logo">
-          <a class="logo" style="justify-content:center" href="#home">
-            <span class="logo-dot"></span>
-            <span class="logo-name">ResumeAI</span>
-          </a>
-        </div>
-        <h2 class="auth-title">Welcome back</h2>
-        <p class="auth-sub">Sign in to your account</p>
-        <div class="field">
-          <label class="label" for="l-email">Email</label>
-          <input class="input" id="l-email" type="email" autocomplete="email" placeholder="you@example.com">
-        </div>
-        <div class="field">
-          <label class="label" for="l-pass">Password</label>
-          <input class="input" id="l-pass" type="password" autocomplete="current-password" placeholder="Your password">
-        </div>
-        <div class="err-msg" id="l-err"></div>
-        <button class="btn btn-primary btn-full" style="margin-top:8px" id="l-btn">Sign in</button>
-        <p class="auth-switch">No account? <a href="#signup">Sign up</a></p>
-        <p class="auth-switch" style="margin-top:8px"><a href="#home" class="muted-link">Back to home</a></p>
-      </div>
-    </div>`;
-  },
+  // ── LOGIN / SIGNUP ──────────────────────────────────────
+  login()  { return this.authPage('login'); },
+  signup() { return this.authPage('signup'); },
 
-  // ── SIGNUP ──────────────────────────────────────────────
-  signup() {
+  async authPage(mode) {
+    const cfg = await App.loadConfig();
+    const isSignup = mode === 'signup';
+    const social = (cfg.google_client_id || cfg.apple_client_id) ? `
+        <div class="social">
+          ${cfg.google_client_id ? `<div id="g-btn" class="g-btn"></div>` : ''}
+          ${cfg.apple_client_id ? `<button class="btn btn-apple btn-full" id="apple-btn">${ICONS.apple}<span>Continue with Apple</span></button>` : ''}
+        </div>
+        <div class="or"><span>or use your email</span></div>` : '';
+    const offline = cfg.offline ? `<p class="err-msg" style="display:block;margin:0 0 16px">The server is not reachable right now, so signing in will not work. Please try again later.</p>` : '';
+
     return `
     <div class="auth-wrap">
       <div class="auth-box">
@@ -448,37 +461,50 @@ const Pages = {
             <span class="logo-name">ResumeAI</span>
           </a>
         </div>
-        <h2 class="auth-title">Create account</h2>
-        <p class="auth-sub">Your account is stored in this browser only</p>
-        <div class="field">
-          <label class="label" for="s-name">Full name</label>
-          <input class="input" id="s-name" autocomplete="name" placeholder="Your name">
+        <h2 class="auth-title">${isSignup ? 'Create your account' : 'Welcome back'}</h2>
+        <p class="auth-sub">${isSignup ? 'No password needed. We email you a code.' : 'Sign in with a code sent to your email'}</p>
+        ${offline}
+        ${social}
+
+        <div id="step-email">
+          ${isSignup ? `
+          <div class="field">
+            <label class="label" for="o-name">Full name</label>
+            <input class="input" id="o-name" autocomplete="name" placeholder="Your name">
+          </div>` : ''}
+          <div class="field">
+            <label class="label" for="o-email">Email</label>
+            <input class="input" id="o-email" type="email" autocomplete="email" placeholder="you@example.com">
+          </div>
+          <button class="btn btn-primary btn-full" id="o-send">Email me a code</button>
         </div>
-        <div class="field">
-          <label class="label" for="s-email">Email</label>
-          <input class="input" id="s-email" type="email" autocomplete="email" placeholder="you@example.com">
+
+        <div id="step-code" style="display:none">
+          <p class="card-text" style="margin-bottom:14px">We sent a 6-digit code to <strong id="o-sent-to"></strong>. It expires in 10 minutes. Check your spam folder if you do not see it.</p>
+          <div class="field">
+            <label class="label" for="o-code">Code</label>
+            <input class="input code-input" id="o-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+          </div>
+          <button class="btn btn-primary btn-full" id="o-verify">${isSignup ? 'Verify and create account' : 'Verify and sign in'}</button>
+          <div class="code-actions">
+            <button class="link-btn" id="o-resend" disabled>Resend code</button>
+            <button class="link-btn" id="o-back">Use a different email</button>
+          </div>
         </div>
-        <div class="field">
-          <label class="label" for="s-pass">Password <span style="color:var(--ink-3);font-size:0.72rem">(at least 6 characters)</span></label>
-          <input class="input" id="s-pass" type="password" autocomplete="new-password" placeholder="Choose a password">
-        </div>
-        <label class="check">
-          <input type="checkbox" id="s-agree">
-          <span>I agree to the <a class="text-link" href="#terms">Terms and Conditions</a> and have read the <a class="text-link" href="#privacy">Privacy Policy</a>.</span>
-        </label>
-        <div class="err-msg" id="s-err"></div>
-        <button class="btn btn-primary btn-full" style="margin-top:8px" id="s-btn">Create account</button>
-        <p class="auth-switch">Have an account? <a href="#login">Sign in</a></p>
+
+        <div class="err-msg" id="o-err"></div>
+        <p class="hint" style="text-align:center">By continuing, you agree to our <a class="text-link" href="#terms">Terms and Conditions</a> and <a class="text-link" href="#privacy">Privacy Policy</a>.</p>
+        <p class="auth-switch">${isSignup ? 'Have an account? <a href="#login">Sign in</a>' : 'New here? <a href="#signup">Create an account</a>'}</p>
         <p class="auth-switch" style="margin-top:8px"><a href="#home" class="muted-link">Back to home</a></p>
       </div>
     </div>`;
   },
 
   // ── DASHBOARD ───────────────────────────────────────────
-  dashboard() {
+  async dashboard() {
     const u = App.user;
-    const reports = Reports.all();
-    const avg = reports.length ? Math.round(reports.reduce((s,r)=>s+r.atsScore,0)/reports.length) : 0;
+    const reports = await Reports.all();
+    const avg = reports.length ? Math.round(reports.reduce((s,r)=>s+r.score,0)/reports.length) : 0;
 
     const historyHTML = reports.length === 0
       ? `<div class="empty"><p class="empty-text">No analyses yet. Upload your first resume.</p>
@@ -486,15 +512,15 @@ const Pages = {
       : `<div class="history-list">
           ${reports.slice(0,8).map(r=>`
           <div class="h-card">
-            <div class="h-score ${UI.esc(r.scoreLevel)}">${Number(r.atsScore)}</div>
+            <div class="h-score ${UI.esc(r.level)}">${Number(r.score)}</div>
             <div class="h-info">
               <div class="h-name">${UI.esc(r.filename)}</div>
-              <div class="h-date">${UI.date(r.date)}</div>
-              <div class="h-bar"><div class="h-bar-fill ${UI.esc(r.scoreLevel)}" style="width:${Number(r.atsScore)}%"></div></div>
+              <div class="h-date">${UI.date(r.created_at)}</div>
+              <div class="h-bar"><div class="h-bar-fill ${UI.esc(r.level)}" style="width:${Number(r.score)}%"></div></div>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
-              <button class="btn btn-ghost btn-sm" onclick="window.__rid='${UI.esc(r.id)}';App.go('result')">View</button>
-              <button class="btn btn-sm btn-danger" onclick="Reports.del('${UI.esc(r.id)}');Pages.render('dashboard')">Delete</button>
+              <button class="btn btn-ghost btn-sm" onclick="window.__rid=${Number(r.id)};App.go('result')">View</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteReport(${Number(r.id)}, this)">Delete</button>
             </div>
           </div>`).join('')}
         </div>`;
@@ -506,7 +532,7 @@ const Pages = {
         ${this.topbar('Dashboard')}
         <div class="body">
           <div style="margin-bottom:24px">
-            <h1 class="page-h1">Good to see you, ${UI.esc(u?.name?.split(' ')[0]||'there')}</h1>
+            <h1 class="page-h1">Good to see you${u?.name ? ', ' + UI.esc(u.name.split(' ')[0]) : ''}</h1>
             <p class="page-sub">Here is an overview of your resume analyses.</p>
           </div>
 
@@ -514,8 +540,8 @@ const Pages = {
             ${[
               [reports.length,'Analyses'],
               [reports.length ? avg : 'None yet','Average score'],
-              [reports.length ? reports[0].atsScore : 'None yet','Latest score'],
-              [reports.filter(r=>r.scoreLevel==='excellent').length,'Rated excellent'],
+              [reports.length ? reports[0].score : 'None yet','Latest score'],
+              [reports.filter(r=>r.level==='excellent').length,'Rated excellent'],
             ].map(([v,l])=>`
             <div class="stat">
               <div class="stat-val">${v}</div>
@@ -551,7 +577,7 @@ const Pages = {
           <div style="max-width:620px">
             <h1 class="page-h1">Upload your resume</h1>
             <p class="page-sub" style="margin-bottom:24px">
-              PDF only. The PDF must contain selectable text; scanned images cannot be read.
+              PDF only, with selectable text. Scanned images cannot be read. Files that are not resumes are rejected and get no score.
             </p>
 
             <div class="card" style="margin-bottom:16px">
@@ -568,15 +594,9 @@ const Pages = {
             </div>
 
             <div class="card" style="margin-bottom:16px">
-              <label class="label" for="gemini-key">Gemini API key</label>
-              <input class="input" id="gemini-key" type="password" autocomplete="off" placeholder="Enter your key for this analysis">
-              <p class="hint">Used for this request only and not saved. No key yet? Create one in <a class="text-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</p>
-            </div>
-
-            <div class="card" style="margin-bottom:16px">
               <h3 class="card-title" style="font-size:0.95rem;margin-bottom:10px">What the analysis looks at</h3>
               <p class="card-text">
-                Technical skills, how clearly your experience is described, formatting signals, keyword density, skills that are commonly expected in your field, and quantified achievements.
+                Role keywords, ATS-friendly formatting, how clearly your experience and results are described, and how complete your skills are for your field. You get a ranked list of changes to make.
               </p>
             </div>
 
@@ -586,7 +606,7 @@ const Pages = {
 
             <div class="loading-wrap" id="a-load" role="status">
               <div class="spinner"></div>
-              <p class="loading-text" id="a-load-txt">Reading your PDF</p>
+              <p class="loading-text">Reading and analyzing your resume. This can take up to a minute.</p>
             </div>
           </div>
         </div>
@@ -595,10 +615,14 @@ const Pages = {
   },
 
   // ── RESULT ──────────────────────────────────────────────
-  result() {
-    const id = window.__rid;
-    const r = id ? Reports.get(id) : Reports.latest();
+  async result() {
+    let id = window.__rid;
     window.__rid = null;
+    if (!id) {
+      const list = await Reports.all();
+      id = list[0]?.id;
+    }
+    const r = id ? await Reports.get(id).catch(e => { if (e.status === 404) return null; throw e; }) : null;
     this.current = r;
 
     if (!r) return `
@@ -615,13 +639,15 @@ const Pages = {
       </div>
     </div>`;
 
-    const score = Number(r.atsScore) || 0;
-    const level = ['excellent','good','poor'].includes(r.scoreLevel) ? r.scoreLevel : 'poor';
+    const score = Number(r.score) || 0;
+    const level = ['excellent','good','poor'].includes(r.level) ? r.level : 'poor';
     const circ = 377;
     const offset = circ - (score / 100) * circ;
     const scoreColor = level==='excellent' ? 'var(--green)' : level==='good' ? 'var(--amber)' : 'var(--red)';
     const scoreWord  = level==='excellent' ? 'Excellent' : level==='good' ? 'Good' : 'Needs work';
     const list = a => Array.isArray(a) ? a : [];
+    const parts = [['keywords','Keywords','30%'],['formatting','Formatting','20%'],['experience','Experience','25%'],['skills','Skills','25%']];
+    const improvements = list(r.improvements);
 
     return `
     <div class="app">
@@ -633,7 +659,7 @@ const Pages = {
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px">
             <div style="min-width:0">
               <h1 class="page-h1">Resume analysis</h1>
-              <p style="font-size:0.8rem;color:var(--ink-3);overflow-wrap:anywhere">${UI.esc(r.filename)} · ${UI.date(r.date)}</p>
+              <p style="font-size:0.8rem;color:var(--ink-3);overflow-wrap:anywhere">${UI.esc(r.filename)} · ${UI.date(r.created_at)}</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <a class="btn btn-ghost btn-sm" href="#dashboard">Dashboard</a>
@@ -660,36 +686,54 @@ const Pages = {
             <div class="card">
               <h3 class="card-title">Summary</h3>
               <p class="card-text" style="margin-bottom:16px">${UI.esc(r.summary||'Analysis complete.')}</p>
-              <div style="display:flex;flex-direction:column;gap:8px">
-                ${[
-                  ['Skills found', list(r.foundSkills).length, 'var(--green)'],
-                  ['Missing skills', list(r.missingSkills).length, 'var(--red)'],
-                  ['Suggestions', list(r.suggestions).length, 'var(--amber)'],
-                ].map(([l,v,c])=>`
-                <div class="kv">
-                  <span style="color:var(--ink-3)">${l}</span>
-                  <span style="font-weight:600;color:${c}">${v}</span>
-                </div>`).join('')}
+              <div class="bars">
+                ${parts.map(([k,label,w])=>{
+                  const v = Number(r.breakdown?.[k]) || 0;
+                  const cls = v >= 75 ? 'excellent' : v >= 45 ? 'good' : 'poor';
+                  return `
+                  <div class="bar-row">
+                    <div class="bar-head"><span>${label} <span class="bar-w">${w} of score</span></span><span>${v}</span></div>
+                    <div class="h-bar"><div class="h-bar-fill ${cls}" style="width:${v}%"></div></div>
+                  </div>`;
+                }).join('')}
               </div>
             </div>
+          </div>
+
+          <div class="card improve-card" style="margin-bottom:18px">
+            <h3 class="card-title" style="margin-bottom:4px">How to raise your ATS score</h3>
+            <p class="page-sub" style="margin-bottom:14px">Make these changes in order. The first ones should make the biggest difference.</p>
+            ${improvements.length ? `
+            <ol class="improve-list">
+              ${improvements.map(i => `
+              <li class="improve">
+                <div class="improve-top">
+                  <span class="prio prio-${UI.esc(i.priority)}">${UI.esc(i.priority)} impact</span>
+                  <span class="improve-area">${UI.esc(i.area)}</span>
+                </div>
+                <p class="improve-issue">${UI.esc(i.issue)}</p>
+                <p class="improve-fix"><span>Do this:</span> ${UI.esc(i.fix)}</p>
+              </li>`).join('')}
+            </ol>` : '<p class="card-text">No changes were suggested for this resume.</p>'}
           </div>
 
           <div class="result-cols" style="margin-bottom:18px">
             <div class="card">
               <h3 class="card-title" style="font-size:0.95rem">Skills found</h3>
               <div class="chips">
-                ${list(r.foundSkills).length
-                  ? list(r.foundSkills).map(s=>`<span class="chip chip-found">${UI.esc(s)}</span>`).join('')
+                ${list(r.found_skills).length
+                  ? list(r.found_skills).map(s=>`<span class="chip chip-found">${UI.esc(s)}</span>`).join('')
                   : '<span style="font-size:0.82rem;color:var(--ink-3)">None detected</span>'}
               </div>
             </div>
             <div class="card">
-              <h3 class="card-title" style="font-size:0.95rem">Missing skills</h3>
+              <h3 class="card-title" style="font-size:0.95rem">Skills to consider adding</h3>
               <div class="chips">
-                ${list(r.missingSkills).length
-                  ? list(r.missingSkills).map(s=>`<span class="chip chip-missing">${UI.esc(s)}</span>`).join('')
+                ${list(r.missing_skills).length
+                  ? list(r.missing_skills).map(s=>`<span class="chip chip-missing">${UI.esc(s)}</span>`).join('')
                   : '<span style="font-size:0.82rem;color:var(--ink-3)">No major gaps found</span>'}
               </div>
+              <p class="hint">Only add skills you actually have.</p>
             </div>
           </div>
 
@@ -701,13 +745,6 @@ const Pages = {
             </ul>
           </div>` : ''}
 
-          <div class="card" style="margin-bottom:18px">
-            <h3 class="card-title" style="font-size:0.95rem">Suggested changes</h3>
-            ${list(r.suggestions).length
-              ? `<ol class="suggestions">${list(r.suggestions).map(s=>`<li class="suggestion"><span class="suggestion-mark"></span><span>${UI.esc(s)}</span></li>`).join('')}</ol>`
-              : '<p style="font-size:0.84rem;color:var(--ink-3)">No suggestions.</p>'}
-          </div>
-
           <p class="hint">This score is an AI estimate. It is not produced by any employer's applicant tracking system and results can vary between runs.</p>
 
         </div>
@@ -716,8 +753,10 @@ const Pages = {
   },
 
   // ── PROFILE ─────────────────────────────────────────────
-  profile() {
+  async profile() {
     const u = App.user;
+    const reports = await Reports.all();
+    const providers = (u?.providers || []).map(p => p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p);
     return `
     <div class="app">
       ${this.sidebar('profile')}
@@ -727,7 +766,7 @@ const Pages = {
           <div class="profile-header">
             <div class="avatar-lg">${UI.esc(u?.initials||'?')}</div>
             <div style="min-width:0">
-              <div class="profile-name">${UI.esc(u?.name)}</div>
+              <div class="profile-name">${UI.esc(u?.name || 'Add your name')}</div>
               <div class="profile-email">${UI.esc(u?.email)}</div>
             </div>
           </div>
@@ -736,11 +775,12 @@ const Pages = {
             <h3 class="card-title">Edit profile</h3>
             <div class="field">
               <label class="label" for="p-name">Full name</label>
-              <input class="input" id="p-name" value="${UI.esc(u?.name||'')}">
+              <input class="input" id="p-name" value="${UI.esc(u?.name||'')}" placeholder="Your name">
             </div>
             <div class="field">
               <label class="label" for="p-email">Email</label>
-              <input class="input" id="p-email" type="email" value="${UI.esc(u?.email||'')}">
+              <input class="input" id="p-email" type="email" value="${UI.esc(u?.email||'')}" disabled>
+              <p class="hint">Your email is how you sign in, so it cannot be changed here.</p>
             </div>
             <div class="err-msg" id="p-err"></div>
             <button class="btn btn-primary" id="p-save">Save changes</button>
@@ -751,12 +791,12 @@ const Pages = {
             <div style="display:flex;flex-direction:column;gap:10px">
               ${[
                 ['Member since', UI.date(u?.joined||new Date().toISOString())],
-                ['Analyses run', Reports.all().length],
-                ['Stored', 'In this browser only'],
+                ['Analyses run', reports.length],
+                ['Sign-in methods', ['Email code', ...providers].join(', ')],
               ].map(([l,v])=>`
               <div class="kv">
                 <span style="color:var(--ink-3)">${l}</span>
-                <span>${v}</span>
+                <span>${UI.esc(v)}</span>
               </div>`).join('')}
             </div>
             <div class="divider"></div>
@@ -782,47 +822,136 @@ const Pages = {
 
   // ── Event Binding ────────────────────────────────────────
   bind(page) {
-    if (page === 'login')    this.bindLogin();
-    if (page === 'signup')   this.bindSignup();
+    if (page === 'login' || page === 'signup') this.bindAuth(page);
     if (page === 'contact')  this.bindContact();
     if (page === 'analyzer') this.bindAnalyzer();
     if (page === 'profile')  this.bindProfile();
     if (page === 'result')   this.bindResult();
   },
 
-  bindLogin() {
-    const btn = document.getElementById('l-btn');
-    if (!btn) return;
-    const go = async () => {
-      const email = document.getElementById('l-email').value.trim();
-      const pass  = document.getElementById('l-pass').value;
-      const err   = document.getElementById('l-err');
-      if (!email||!pass) { err.textContent='Fill in all fields.'; err.style.display='block'; return; }
-      const r = await Auth.login(email, pass);
-      if (!r.ok) { err.textContent=r.msg; err.style.display='block'; return; }
-      UI.toast('Signed in.','ok');
-      App.go('dashboard');
+  bindAuth(mode) {
+    const $ = id => document.getElementById(id);
+    if (!$('o-send')) return;
+    let email = '';
+    let timer = null;
+
+    const startCooldown = (secs) => {
+      const btn = $('o-resend');
+      clearInterval(timer);
+      let left = secs;
+      btn.disabled = true;
+      btn.textContent = `Resend code in ${left}s`;
+      timer = setInterval(() => {
+        left -= 1;
+        if (!document.body.contains(btn)) { clearInterval(timer); return; }
+        if (left <= 0) { clearInterval(timer); btn.disabled = false; btn.textContent = 'Resend code'; }
+        else btn.textContent = `Resend code in ${left}s`;
+      }, 1000);
     };
-    btn.addEventListener('click', go);
-    document.getElementById('l-pass').addEventListener('keydown', e => e.key==='Enter' && go());
+
+    const send = async (btn) => {
+      UI.showErr('o-err', '');
+      if (mode === 'signup' && !$('o-name').value.trim()) { UI.showErr('o-err', 'Please enter your name.'); return; }
+      const value = $('o-email').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { UI.showErr('o-err', 'Enter a valid email address.'); return; }
+      UI.busy(btn, true, 'Sending');
+      try {
+        await Auth.requestCode(value);
+        email = value;
+        $('o-sent-to').textContent = email;
+        $('step-email').style.display = 'none';
+        $('step-code').style.display = 'block';
+        $('o-code').value = '';
+        $('o-code').focus();
+        startCooldown(60);
+      } catch (e) {
+        UI.showErr('o-err', e.message);
+      } finally {
+        UI.busy(btn, false);
+      }
+    };
+
+    const verify = async () => {
+      UI.showErr('o-err', '');
+      const code = $('o-code').value.replace(/\D/g, '');
+      if (code.length !== 6) { UI.showErr('o-err', 'Enter the 6-digit code from the email.'); return; }
+      UI.busy($('o-verify'), true, 'Checking');
+      try {
+        await Auth.verifyCode(email, code, mode === 'signup' ? $('o-name').value.trim() : '');
+      } catch (e) {
+        UI.showErr('o-err', e.message);
+        UI.busy($('o-verify'), false);
+      }
+    };
+
+    $('o-send').addEventListener('click', e => send(e.currentTarget));
+    $('o-email').addEventListener('keydown', e => e.key === 'Enter' && send($('o-send')));
+    $('o-verify').addEventListener('click', verify);
+    $('o-code').addEventListener('keydown', e => e.key === 'Enter' && verify());
+    $('o-code').addEventListener('input', e => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+      if (e.target.value.length === 6) verify();
+    });
+    $('o-resend').addEventListener('click', async () => {
+      UI.showErr('o-err', '');
+      try { await Auth.requestCode(email); UI.toast('A new code is on its way.', 'ok'); startCooldown(60); }
+      catch (e) { UI.showErr('o-err', e.message); }
+    });
+    $('o-back').addEventListener('click', () => {
+      clearInterval(timer);
+      $('step-code').style.display = 'none';
+      $('step-email').style.display = 'block';
+      UI.showErr('o-err', '');
+    });
+
+    this.bindSocial();
   },
 
-  bindSignup() {
-    document.getElementById('s-btn')?.addEventListener('click', async () => {
-      const name  = document.getElementById('s-name').value.trim();
-      const email = document.getElementById('s-email').value.trim();
-      const pass  = document.getElementById('s-pass').value;
-      const agree = document.getElementById('s-agree').checked;
-      const err   = document.getElementById('s-err');
-      if (!name||!email||!pass) { err.textContent='Fill in all fields.'; err.style.display='block'; return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent='Enter a valid email address.'; err.style.display='block'; return; }
-      if (pass.length<6) { err.textContent='Password must be at least 6 characters.'; err.style.display='block'; return; }
-      if (!agree) { err.textContent='Please accept the Terms and Conditions to continue.'; err.style.display='block'; return; }
-      const r = await Auth.signup(name, email, pass);
-      if (!r.ok) { err.textContent=r.msg; err.style.display='block'; return; }
-      UI.toast('Account created.','ok');
-      App.go('dashboard');
-    });
+  async bindSocial() {
+    const cfg = App.config || {};
+    const gBox = document.getElementById('g-btn');
+    if (cfg.google_client_id && gBox) {
+      try {
+        await Scripts.load('https://accounts.google.com/gsi/client');
+        google.accounts.id.initialize({
+          client_id: cfg.google_client_id,
+          callback: async (resp) => {
+            UI.showErr('o-err', '');
+            try { await Auth.google(resp.credential); }
+            catch (e) { UI.showErr('o-err', e.message); }
+          }
+        });
+        google.accounts.id.renderButton(gBox, {
+          theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'rectangular',
+          width: Math.min(348, gBox.clientWidth || 348)
+        });
+      } catch {
+        gBox.innerHTML = '<p class="hint">Google sign-in could not load. Use your email instead.</p>';
+      }
+    }
+
+    const aBtn = document.getElementById('apple-btn');
+    if (cfg.apple_client_id && aBtn) {
+      aBtn.addEventListener('click', async () => {
+        UI.showErr('o-err', '');
+        try {
+          await Scripts.load('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
+          AppleID.auth.init({
+            clientId: cfg.apple_client_id,
+            scope: 'name email',
+            redirectURI: cfg.apple_redirect_uri || location.origin,
+            usePopup: true
+          });
+          const data = await AppleID.auth.signIn();
+          const n = data.user?.name;
+          const name = n ? [n.firstName, n.lastName].filter(Boolean).join(' ') : '';
+          await Auth.apple(data.authorization.id_token, name);
+        } catch (e) {
+          if (e?.error === 'popup_closed_by_user' || e?.error === 'user_cancelled_authorize') return;
+          UI.showErr('o-err', e?.message || 'Apple sign-in did not complete. Please try again.');
+        }
+      });
+    }
   },
 
   bindContact() {
@@ -852,26 +981,37 @@ const Pages = {
   },
 
   bindProfile() {
-    document.getElementById('p-save')?.addEventListener('click', () => {
-      const name  = document.getElementById('p-name').value.trim();
-      const email = document.getElementById('p-email').value.trim();
-      const err   = document.getElementById('p-err');
-      if (!name||!email) { err.textContent='Name and email are required.'; err.style.display='block'; return; }
-      const r = Auth.update(name, email);
-      if (!r.ok) { err.textContent=r.msg; err.style.display='block'; return; }
-      UI.toast('Profile updated.','ok');
-      Pages.render('profile');
+    const save = document.getElementById('p-save');
+    save?.addEventListener('click', async () => {
+      const name = document.getElementById('p-name').value.trim();
+      UI.showErr('p-err', '');
+      if (!name) { UI.showErr('p-err', 'Name is required.'); return; }
+      UI.busy(save, true, 'Saving');
+      try {
+        await Auth.updateName(name);
+        UI.toast('Profile updated.','ok');
+        App.go('profile');
+      } catch (e) {
+        UI.showErr('p-err', e.message);
+        UI.busy(save, false);
+      }
     });
 
     const del = document.getElementById('p-delete');
-    del?.addEventListener('click', () => {
+    del?.addEventListener('click', async () => {
       if (del.dataset.confirm !== '1') {
         del.dataset.confirm = '1';
         del.textContent = 'Click again to permanently delete';
         return;
       }
-      Auth.deleteAccount();
-      UI.toast('Your account and reports were deleted from this browser.','ok',4000);
+      UI.busy(del, true, 'Deleting');
+      try {
+        await Auth.deleteAccount();
+        UI.toast('Your account and reports were deleted.','ok',4000);
+      } catch (e) {
+        UI.busy(del, false);
+        UI.toast(e.message, 'err');
+      }
     });
   },
 
@@ -897,124 +1037,81 @@ function showFilePill(f) {
   }
 }
 
+async function deleteReport(id, btn) {
+  UI.busy(btn, true, 'Deleting');
+  try {
+    await Reports.del(id);
+    App.go('dashboard');
+  } catch (e) {
+    UI.busy(btn, false);
+    UI.toast(e.message, 'err');
+  }
+}
+
 async function runAnalysis() {
   const file = window._file;
-  const errEl = document.getElementById('a-err');
-  const btn   = document.getElementById('a-btn');
-  const load  = document.getElementById('a-load');
-  const txt   = document.getElementById('a-load-txt');
+  const btn  = document.getElementById('a-btn');
+  const load = document.getElementById('a-load');
 
-  errEl.style.display = 'none';
+  UI.showErr('a-err', '');
 
-  if (!file) {
-    errEl.textContent = 'Please select a PDF resume first.';
-    errEl.style.display = 'block';
-    return;
-  }
-
-  if (!file.name.toLowerCase().endsWith('.pdf')) {
-    errEl.textContent = 'Only PDF files are supported.';
-    errEl.style.display = 'block';
-    return;
-  }
-
-  if (file.size > 10 * 1024 * 1024) {
-    errEl.textContent = 'File too large. The limit is 10 MB.';
-    errEl.style.display = 'block';
-    return;
-  }
-
-  const apiKey = document.getElementById('gemini-key').value.trim();
-  if (!apiKey) {
-    errEl.textContent = 'Enter your Gemini API key to run the analysis.';
-    errEl.style.display = 'block';
-    return;
-  }
-
-  if (typeof pdfjsLib === 'undefined') {
-    errEl.textContent = 'The PDF reader did not load. Check your connection and refresh the page.';
-    errEl.style.display = 'block';
-    return;
-  }
+  if (!file) return UI.showErr('a-err', 'Please select a PDF resume first.');
+  if (!file.name.toLowerCase().endsWith('.pdf')) return UI.showErr('a-err', 'Only PDF files are supported.');
+  if (file.size > 10 * 1024 * 1024) return UI.showErr('a-err', 'File too large. The limit is 10 MB.');
 
   btn.style.display = 'none';
   load.classList.add('show');
 
   try {
-    txt.textContent = 'Reading your PDF';
-    const text = await PDF.extract(file);
-
-    if (!text || text.trim().length < 50) {
-      throw new Error('NO_TEXT');
-    }
-
-    txt.textContent = 'Analyzing with Gemini';
-    const result = await AI.analyze(text, apiKey);
-
-    const saved = Reports.save({
-      filename: file.name,
-      atsScore: result.atsScore,
-      scoreLevel: result.scoreLevel,
-      foundSkills: Array.isArray(result.foundSkills) ? result.foundSkills : [],
-      missingSkills: Array.isArray(result.missingSkills) ? result.missingSkills : [],
-      strengths: Array.isArray(result.strengths) ? result.strengths : [],
-      suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
-      summary: result.summary || '',
-    });
-
+    const report = await Reports.analyze(file);
     window._file = null;
-    window.__rid = saved.id;
-    UI.toast(`Analysis complete. Score: ${result.atsScore}`, 'ok');
+    window.__rid = report.id;
+    UI.toast(`Analysis complete. Score: ${report.score}`, 'ok');
     App.go('result');
-
-  } catch(err) {
+  } catch (err) {
     btn.style.display = 'flex';
     load.classList.remove('show');
-
-    const m = err.message || '';
-    if (m === 'NOT_A_RESUME') {
-      errEl.textContent = 'This does not look like a resume. Please upload a resume PDF.';
-    } else if (m === 'NO_TEXT') {
-      errEl.textContent = 'No text could be read from this PDF. If it is a scanned image, export it again as a text PDF.';
-    } else if (m.includes('API_KEY_INVALID') || m.includes('API key not valid') || m.startsWith('400') || m.startsWith('403')) {
-      errEl.textContent = 'The API key was not accepted. Check the key entered above.';
-    } else if (m.startsWith('429')) {
-      errEl.textContent = 'Your Gemini quota has been reached. Wait a moment and try again.';
-    } else if (err instanceof SyntaxError) {
-      errEl.textContent = 'Gemini returned a response that could not be read. Please try again.';
-    } else {
-      errEl.textContent = 'Analysis failed. Check your API key and connection, then try again.';
-      console.error(err);
-    }
-    errEl.style.display = 'block';
+    UI.showErr('a-err', err.status === 429
+      ? 'You have reached today\'s analysis limit. Please try again tomorrow.'
+      : err.message);
   }
 }
 
 function downloadReport() {
-  const r = Pages.current || Reports.latest();
+  const r = Pages.current;
   if (!r) return;
   const lines = (a) => Array.isArray(a) && a.length ? a.map((s,i)=>`${i+1}. ${s}`).join('\n') : 'None';
+  const b = r.breakdown || {};
+  const improvements = Array.isArray(r.improvements) && r.improvements.length
+    ? r.improvements.map((i,n)=>`${n+1}. [${String(i.priority).toUpperCase()} IMPACT, ${i.area}]\n   Issue: ${i.issue}\n   Do this: ${i.fix}`).join('\n\n')
+    : 'None';
   const text = `
 RESUME ANALYSIS REPORT
 ======================
 File: ${r.filename}
-Date: ${UI.date(r.date)}
-Estimated ATS score: ${r.atsScore} / 100 (${String(r.scoreLevel).toUpperCase()})
+Date: ${UI.date(r.created_at)}
+Estimated ATS score: ${r.score} / 100 (${String(r.level).toUpperCase()})
+
+SCORE BREAKDOWN
+Keywords (30%):   ${b.keywords ?? 0}
+Formatting (20%): ${b.formatting ?? 0}
+Experience (25%): ${b.experience ?? 0}
+Skills (25%):     ${b.skills ?? 0}
 
 SUMMARY
 ${r.summary}
 
-SKILLS FOUND (${r.foundSkills?.length||0})
-${r.foundSkills?.join(', ')||'None'}
+HOW TO RAISE YOUR ATS SCORE
+${improvements}
 
-MISSING SKILLS (${r.missingSkills?.length||0})
-${r.missingSkills?.join(', ')||'None'}
+SKILLS FOUND (${r.found_skills?.length||0})
+${r.found_skills?.join(', ')||'None'}
+
+SKILLS TO CONSIDER ADDING (${r.missing_skills?.length||0})
+${r.missing_skills?.join(', ')||'None'}
 
 STRENGTHS
 ${lines(r.strengths)}
-
-SUGGESTED CHANGES
-${lines(r.suggestions)}
 
 This score is an AI estimate and is not produced by any employer's applicant tracking system.
   `.trim();
