@@ -10,8 +10,8 @@ const SITE = {
   name:      'ResumeAI',
   owner:     '',          // Your full legal name or company name
   email:     '',          // Public contact address, e.g. on your custom domain
-  domain:    '',          // e.g. 'resumeai.in' once connected in Vercel
-  apiBase:   '',          // Backend address in production, e.g. 'https://api.resumeai.in'
+  domain:    'ritiksharma.live',
+  apiBase:   'https://api.ritiksharma.live',  // Django backend in production
   updated:   '3 November 2026',
   law:       'India'
 };

@@ -22,13 +22,21 @@ services:
           name: resumeai-db
           property: connectionString
       - key: ALLOWED_HOSTS
-        sync: false
+        value: api.ritiksharma.live
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: https://ritiksharma.live,https://www.ritiksharma.live
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://api.ritiksharma.live
+      - key: FRONTEND_URL
+        value: https://www.ritiksharma.live
       - key: GEMINI_API_KEY
         sync: false
       - key: EMAIL_HOST
         sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
       - key: EMAIL_HOST_USER
         sync: false
       - key: EMAIL_HOST_PASSWORD
