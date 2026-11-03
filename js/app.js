@@ -35,7 +35,9 @@ const App = {
   loadUser() {
     try {
       const d = localStorage.getItem('ru_user');
-      this.user = d ? JSON.parse(d) : null;
+      const u = d ? JSON.parse(d) : null;
+      if (u && (u.pass || u.salt)) { delete u.pass; delete u.salt; localStorage.setItem('ru_user', JSON.stringify(u)); }
+      this.user = u;
     } catch { this.user = null; }
   },
 
@@ -62,19 +64,36 @@ const Auth = {
 
   saveUsers(u) { localStorage.setItem('ru_users', JSON.stringify(u)); },
 
+  // Session copy never includes password data.
   setUser(u) {
-    localStorage.setItem('ru_user', JSON.stringify(u));
-    App.user = u;
+    const { pass, salt, ...safe } = u;
+    localStorage.setItem('ru_user', JSON.stringify(safe));
+    App.user = safe;
   },
 
-  signup(name, email, pass) {
+  async hash(pass, salt) {
+    const data = new TextEncoder().encode(salt + ':' + pass);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  },
+
+  newSalt() {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
+  },
+
+  async signup(name, email, pass) {
+    email = email.toLowerCase();
     const users = this.users();
-    if (users.find(u => u.email === email))
+    if (users.find(u => u.email.toLowerCase() === email))
       return { ok: false, msg: 'Email already registered.' };
+    const salt = this.newSalt();
     const u = {
       id: Date.now().toString(),
       name, email,
-      pass: btoa(pass),
+      salt,
+      pass: await this.hash(pass, salt),
       joined: new Date().toISOString(),
       initials: name.slice(0,2).toUpperCase()
     };
@@ -84,9 +103,24 @@ const Auth = {
     return { ok: true };
   },
 
-  login(email, pass) {
-    const u = this.users().find(u => u.email === email && u.pass === btoa(pass));
+  async login(email, pass) {
+    email = email.toLowerCase();
+    const users = this.users();
+    const u = users.find(u => u.email.toLowerCase() === email);
     if (!u) return { ok: false, msg: 'Wrong email or password.' };
+    let match = false;
+    if (u.salt) {
+      match = (await this.hash(pass, u.salt)) === u.pass;
+    } else {
+      // Account created before hashing was added: check old format, then upgrade it.
+      try { match = u.pass === btoa(pass); } catch { match = false; }
+      if (match) {
+        u.salt = this.newSalt();
+        u.pass = await this.hash(pass, u.salt);
+        this.saveUsers(users);
+      }
+    }
+    if (!match) return { ok: false, msg: 'Wrong email or password.' };
     this.setUser(u);
     return { ok: true };
   },
@@ -98,10 +132,11 @@ const Auth = {
   },
 
   update(name, email) {
+    email = email.toLowerCase();
     const users = this.users();
     const i = users.findIndex(u => u.id === App.user.id);
     if (i < 0) return { ok: false, msg: 'User not found.' };
-    if (users.some((u, j) => j !== i && u.email === email))
+    if (users.some((u, j) => j !== i && u.email.toLowerCase() === email))
       return { ok: false, msg: 'That email is used by another account.' };
     users[i] = { ...users[i], name, email, initials: name.slice(0,2).toUpperCase() };
     this.saveUsers(users);
@@ -224,12 +259,12 @@ Rules:
 - Do not use em dashes in any text field
 - If the text is not a proper resume, set atsScore to 0 and summary to "This does not appear to be a resume."`;
 
-    const response = await fetch(`${GEMINI_URL}?key=${encodeURIComponent(apiKey)}`, {
+    const response = await fetch(GEMINI_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 1024 }
+        generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: 'application/json' }
       })
     });
 
@@ -243,7 +278,8 @@ Rules:
     const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
     const clean = raw.replace(/```json|```/g, '').trim();
-    const result = JSON.parse(clean);
+    const start = clean.indexOf('{'), end = clean.lastIndexOf('}');
+    const result = JSON.parse(start >= 0 && end > start ? clean.slice(start, end + 1) : clean);
 
     if (result.atsScore === 0) throw new Error('NOT_A_RESUME');
 

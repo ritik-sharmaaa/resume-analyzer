@@ -793,12 +793,12 @@ const Pages = {
   bindLogin() {
     const btn = document.getElementById('l-btn');
     if (!btn) return;
-    const go = () => {
+    const go = async () => {
       const email = document.getElementById('l-email').value.trim();
       const pass  = document.getElementById('l-pass').value;
       const err   = document.getElementById('l-err');
       if (!email||!pass) { err.textContent='Fill in all fields.'; err.style.display='block'; return; }
-      const r = Auth.login(email, pass);
+      const r = await Auth.login(email, pass);
       if (!r.ok) { err.textContent=r.msg; err.style.display='block'; return; }
       UI.toast('Signed in.','ok');
       App.go('dashboard');
@@ -808,7 +808,7 @@ const Pages = {
   },
 
   bindSignup() {
-    document.getElementById('s-btn')?.addEventListener('click', () => {
+    document.getElementById('s-btn')?.addEventListener('click', async () => {
       const name  = document.getElementById('s-name').value.trim();
       const email = document.getElementById('s-email').value.trim();
       const pass  = document.getElementById('s-pass').value;
@@ -818,7 +818,7 @@ const Pages = {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent='Enter a valid email address.'; err.style.display='block'; return; }
       if (pass.length<6) { err.textContent='Password must be at least 6 characters.'; err.style.display='block'; return; }
       if (!agree) { err.textContent='Please accept the Terms and Conditions to continue.'; err.style.display='block'; return; }
-      const r = Auth.signup(name, email, pass);
+      const r = await Auth.signup(name, email, pass);
       if (!r.ok) { err.textContent=r.msg; err.style.display='block'; return; }
       UI.toast('Account created.','ok');
       App.go('dashboard');
