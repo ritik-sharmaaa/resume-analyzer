@@ -108,3 +108,25 @@ class GoogleTests(TestCase):
         cfg = APIClient().get("/api/auth/config").data
         self.assertIsNone(cfg["google_client_id"])
         self.assertIsNone(cfg["apple_client_id"])
+
+
+@override_settings(EMAIL_BACKEND="accounts.brevo.BrevoEmailBackend", BREVO_API_KEY="bk",
+                   DEFAULT_FROM_EMAIL="ResumeAI <fresher@example.com>")
+class BrevoTests(TestCase):
+    @mock.patch("accounts.brevo.requests.post")
+    def test_sends_over_https(self, post):
+        post.return_value = mock.Mock(status_code=201, text="{}")
+        from django.core.mail import send_mail
+        self.assertEqual(send_mail("Hi", "Code 123456", None, ["a@b.com"]), 1)
+        url, kwargs = post.call_args[0][0], post.call_args[1]
+        self.assertEqual(url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(kwargs["headers"]["api-key"], "bk")
+        self.assertEqual(kwargs["json"]["sender"], {"email": "fresher@example.com", "name": "ResumeAI"})
+        self.assertEqual(kwargs["json"]["to"], [{"email": "a@b.com"}])
+
+    @mock.patch("accounts.brevo.requests.post")
+    def test_error_is_raised(self, post):
+        post.return_value = mock.Mock(status_code=401, text="unauthorized")
+        from django.core.mail import send_mail
+        with self.assertRaises(RuntimeError):
+            send_mail("Hi", "x", None, ["a@b.com"])

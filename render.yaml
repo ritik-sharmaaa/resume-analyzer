@@ -31,6 +31,9 @@ services:
         value: https://www.ritiksharma.live
       - key: GEMINI_API_KEY
         sync: false
+      # Render's free plan blocks SMTP. Use BREVO_API_KEY there, or a paid plan for EMAIL_HOST.
+      - key: BREVO_API_KEY
+        sync: false
       - key: EMAIL_HOST
         sync: false
       - key: EMAIL_PORT

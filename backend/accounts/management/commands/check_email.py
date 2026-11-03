@@ -39,6 +39,18 @@ class Command(BaseCommand):
         self.stdout.write(f"  Login:  {user or '(empty)'}  Password: {'set' if password else '(empty)'}")
         self.stdout.write(f"  From:   {settings.DEFAULT_FROM_EMAIL}\n")
 
+        if getattr(settings, "BREVO_API_KEY", ""):
+            self.stdout.write("  Sending through Brevo (BREVO_API_KEY is set), not SMTP.\n")
+            try:
+                send_mail("ResumeAI test email",
+                          "This is a test from ResumeAI. If you can read this, sign-in codes will be delivered.",
+                          settings.DEFAULT_FROM_EMAIL, [to])
+            except Exception as exc:
+                return self.fail(f"Brevo could not send: {exc}",
+                                 "Check BREVO_API_KEY, and that DEFAULT_FROM_EMAIL is a sender you verified in Brevo.")
+            self.ok(f"Test email sent to {to} through Brevo")
+            return
+
         if not host:
             return self.fail("EMAIL_HOST is empty, so codes are only printed in this terminal.",
                              "Set EMAIL_HOST in backend/.env and restart the server.")

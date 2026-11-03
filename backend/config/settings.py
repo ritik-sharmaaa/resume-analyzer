@@ -152,7 +152,11 @@ CORS_ALLOW_CREDENTIALS = False
 # Email (one-time login codes). Without EMAIL_HOST, codes are printed in
 # the terminal running the server, which is only suitable for development.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
-if EMAIL_HOST:
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+if BREVO_API_KEY:
+    # HTTPS email API, for hosts that block SMTP (e.g. Render's free plan)
+    EMAIL_BACKEND = "accounts.brevo.BrevoEmailBackend"
+elif EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
