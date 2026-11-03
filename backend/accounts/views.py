@@ -101,10 +101,13 @@ def otp_request(request):
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[email],
         )
-    except Exception:
+    except Exception as exc:
         log.exception("Could not send OTP email")
         EmailOTP.objects.filter(email=email, used=False).update(used=True)
-        return Response({"error": "We could not send the email. Please try again later."}, status=503)
+        msg = "We could not send the email. Please try again later."
+        if settings.DEBUG:
+            msg += f" (Server error: {type(exc).__name__}: {exc}. Run 'python manage.py check_email {email}' for details.)"
+        return Response({"error": msg}, status=503)
     return Response({"sent": True, "expires_in_minutes": settings.OTP_TTL_MINUTES})
 
 

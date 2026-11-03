@@ -12,36 +12,35 @@ render.yaml             One-click Render setup for the backend and PostgreSQL
 
 You need Python 3.10 or newer (`python3 --version`).
 
-**1. Start the backend** (Terminal window 1)
-
 ```
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # then open .env and add GEMINI_API_KEY
+cp .env.example .env          # first time only; then fill in .env
 python manage.py migrate
 python manage.py createcachetable
 python manage.py runserver
 ```
 
-The API runs at http://localhost:8000. To see the database in a browser, run
-`python manage.py createsuperuser` once and open http://localhost:8000/admin.
+Open **http://localhost:8000**. In development the Django server also serves the website, so
+this one command is all you need. After changing `.env`, stop the server (Ctrl+C) and start it again.
 
-**2. Start the frontend** (Terminal window 2, from the project folder)
+**Check that email works**
 
 ```
-python3 -m http.server 5500
+python manage.py check_email you@example.com
 ```
 
-Open http://localhost:5500. While `EMAIL_HOST` is empty in `.env`, sign-in codes are
-printed in Terminal window 1 instead of being emailed.
+It tests each step (finding the server, connecting, the secure connection, logging in, sending)
+and tells you exactly what to fix if one fails. While `EMAIL_HOST` is empty, sign-in codes are
+printed in the Terminal running the server instead of being emailed.
+
+**Admin portal:** run `python manage.py createsuperuser` once, then open http://localhost:8000/admin.
 
 **Run the tests**
 
 ```
-cd backend
-source .venv/bin/activate
 pip install -r requirements-dev.txt
 python manage.py test
 ```
@@ -51,7 +50,7 @@ python manage.py test
 | Setting | What it is |
 | --- | --- |
 | `GEMINI_API_KEY` | Your Gemini key. Only ever goes on the server. |
-| `EMAIL_HOST` and related | SMTP for sign-in codes. Gmail needs an App Password. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP for sign-in codes. Port 465 uses SSL automatically, 587 uses STARTTLS. Gmail needs an App Password. |
 | `GOOGLE_CLIENT_ID` | Turns on "Sign in with Google". |
 | `APPLE_CLIENT_ID`, `APPLE_REDIRECT_URI` | Turns on "Sign in with Apple". |
 | `DATABASE_URL` | PostgreSQL in production. Empty means local SQLite. |

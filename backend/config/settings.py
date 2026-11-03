@@ -11,7 +11,16 @@ from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+FRONTEND_DIR = BASE_DIR.parent  # index.html, css/, js/
+load_dotenv(BASE_DIR / ".env", override=True)
+
+# Python from python.org on macOS ships without trusted certificates, which
+# breaks secure email (STARTTLS/SSL) and HTTPS calls. Use certifi's bundle.
+try:
+    import certifi
+    os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+except ImportError:
+    pass
 
 
 def env_bool(name, default=False):
@@ -145,7 +154,9 @@ if EMAIL_HOST:
     EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
     EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    # Port 465 uses SSL from the start; 587 upgrades with STARTTLS.
+    EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", EMAIL_PORT == 465)
+    EMAIL_USE_TLS = False if EMAIL_USE_SSL else env_bool("EMAIL_USE_TLS", True)
     EMAIL_TIMEOUT = 20
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
