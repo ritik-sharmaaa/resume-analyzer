@@ -1,0 +1,247 @@
+/* ResumeAI admin: Django's admin with the site's colours and type. */
+
+:root, html[data-theme="light"] {
+  --primary: #1d1c19;
+  --secondary: #1d1c19;
+  --accent: #c2412d;
+  --primary-fg: #fbfaf7;
+
+  --body-fg: #1d1c19;
+  --body-bg: #fbfaf7;
+  --body-quiet-color: #625f57;
+  --body-medium-color: #3a3833;
+  --body-loud-color: #000;
+
+  --header-color: #fbfaf7;
+  --header-branding-color: #fbfaf7;
+  --header-bg: #1d1c19;
+  --header-link-color: #fbfaf7;
+
+  --breadcrumbs-fg: #625f57;
+  --breadcrumbs-link-fg: #1d1c19;
+  --breadcrumbs-bg: #efece5;
+
+  --link-fg: #9d3423;
+  --link-hover-color: #6f2418;
+  --link-selected-fg: #1d1c19;
+
+  --hairline-color: #e4e0d6;
+  --border-color: #d3cec2;
+
+  --error-fg: #b3261e;
+  --message-success-bg: #e6f0e9;
+  --message-warning-bg: #fbf0d9;
+  --message-error-bg: #f8e4e1;
+
+  --darkened-bg: #f3f1ec;
+  --selected-bg: #ebe7de;
+  --selected-row: #fbf3dc;
+
+  --button-fg: #fbfaf7;
+  --button-bg: #1d1c19;
+  --button-hover-bg: #3a3833;
+  --default-button-bg: #c2412d;
+  --default-button-hover-bg: #9d3423;
+  --close-button-bg: #77736a;
+  --close-button-hover-bg: #3a3833;
+  --delete-button-bg: #b3261e;
+  --delete-button-hover-bg: #8e1d17;
+
+  --object-tools-bg: #77736a;
+  --object-tools-hover-bg: #3a3833;
+
+  --font-family-primary: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ra-good: #2f6f4e;
+  --ra-warn: #9a5b0a;
+  --ra-bad: #b3261e;
+  --ra-bar: #1d1c19;
+  --ra-bar-2: #c2412d;
+  --ra-track: #ebe7de;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --primary: #ece9e2;
+    --secondary: #1b1a17;
+    --accent: #e0745f;
+    --primary-fg: #141311;
+    --body-fg: #ece9e2;
+    --body-bg: #141311;
+    --body-quiet-color: #a9a59b;
+    --body-medium-color: #d7d3ca;
+    --body-loud-color: #fff;
+    --header-bg: #0d0c0b;
+    --header-color: #ece9e2;
+    --header-branding-color: #ece9e2;
+    --header-link-color: #ece9e2;
+    --breadcrumbs-bg: #1f1e1b;
+    --breadcrumbs-fg: #a9a59b;
+    --breadcrumbs-link-fg: #ece9e2;
+    --link-fg: #ef9a86;
+    --link-hover-color: #f6bfb1;
+    --link-selected-fg: #ece9e2;
+    --hairline-color: #2a2925;
+    --border-color: #3a3833;
+    --darkened-bg: #1b1a17;
+    --selected-bg: #2a2925;
+    --selected-row: #2f2a1d;
+    --message-success-bg: #1c2b22;
+    --message-warning-bg: #2f2716;
+    --message-error-bg: #33201d;
+    --button-bg: #ece9e2;
+    --button-fg: #141311;
+    --button-hover-bg: #ffffff;
+    --default-button-bg: #e0745f;
+    --default-button-hover-bg: #ef9a86;
+    --close-button-bg: #57544d;
+    --ra-good: #6fbf92;
+    --ra-warn: #e3a64a;
+    --ra-bad: #ef8275;
+    --ra-bar: #ece9e2;
+    --ra-bar-2: #e0745f;
+    --ra-track: #2a2925;
+  }
+}
+
+html[data-theme="dark"] {
+  --primary: #ece9e2;
+  --secondary: #1b1a17;
+  --accent: #e0745f;
+  --primary-fg: #141311;
+  --body-fg: #ece9e2;
+  --body-bg: #141311;
+  --body-quiet-color: #a9a59b;
+  --body-medium-color: #d7d3ca;
+  --body-loud-color: #fff;
+  --header-bg: #0d0c0b;
+  --header-color: #ece9e2;
+  --header-branding-color: #ece9e2;
+  --header-link-color: #ece9e2;
+  --breadcrumbs-bg: #1f1e1b;
+  --breadcrumbs-fg: #a9a59b;
+  --breadcrumbs-link-fg: #ece9e2;
+  --link-fg: #ef9a86;
+  --link-hover-color: #f6bfb1;
+  --link-selected-fg: #ece9e2;
+  --hairline-color: #2a2925;
+  --border-color: #3a3833;
+  --darkened-bg: #1b1a17;
+  --selected-bg: #2a2925;
+  --selected-row: #2f2a1d;
+  --message-success-bg: #1c2b22;
+  --message-warning-bg: #2f2716;
+  --message-error-bg: #33201d;
+  --button-bg: #ece9e2;
+  --button-fg: #141311;
+  --button-hover-bg: #ffffff;
+  --default-button-bg: #e0745f;
+  --default-button-hover-bg: #ef9a86;
+  --close-button-bg: #57544d;
+  --ra-good: #6fbf92;
+  --ra-warn: #e3a64a;
+  --ra-bad: #ef8275;
+  --ra-bar: #ece9e2;
+  --ra-bar-2: #e0745f;
+  --ra-track: #2a2925;
+}
+
+body { font-size: 14px; }
+
+#header { padding: 12px 32px; }
+#site-name a.ra-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1rem; letter-spacing: 0; }
+#site-name a.ra-brand em { font-style: normal; font-weight: 400; opacity: 0.65; }
+#user-tools { font-size: 0.8rem; }
+
+div.breadcrumbs { padding: 10px 32px; border-bottom: 1px solid var(--hairline-color); }
+div.breadcrumbs a { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--border-color); }
+
+#content h1 { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 1.75rem; letter-spacing: -0.01em; }
+.module h2, .module caption, .inline-group h2 {
+  background: var(--darkened-bg);
+  color: var(--body-fg);
+  border-bottom: 1px solid var(--hairline-color);
+  font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 0.85rem;
+}
+.module { border: 1px solid var(--hairline-color); border-radius: 8px; overflow: hidden; }
+#changelist .actions { border-radius: 6px; }
+.button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 6px; }
+.selector-chosen h2 { background: var(--primary); color: var(--primary-fg); }
+#nav-sidebar .current-app .section:link, #nav-sidebar .current-app .section:visited { color: var(--link-fg); }
+#nav-sidebar .current-model { background: var(--selected-row); }
+
+/* ── Dashboard ── */
+body.dashboard #content { width: auto; max-width: 1180px; }
+.module caption a.section:link, .module caption a.section:visited,
+.module h2 a.section:link, .module h2 a.section:visited { color: var(--body-fg); }
+.ra-dash { margin-bottom: 28px; }
+.ra-banner { padding: 10px 14px; border-radius: 6px; background: var(--message-warning-bg); margin-bottom: 18px; font-size: 0.85rem; }
+.ra-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; border: 1px solid var(--hairline-color); border-radius: 8px; margin-bottom: 24px; overflow: hidden; }
+.ra-card { padding: 16px 18px; border-right: 1px solid var(--hairline-color); display: block; color: inherit !important; text-decoration: none !important; }
+.ra-card:last-child { border-right: 0; }
+.ra-card:hover { background: var(--darkened-bg); }
+.ra-card-label { font-size: 0.75rem; color: var(--body-quiet-color); }
+.ra-card-value { font-family: "Newsreader", Georgia, serif; font-size: 2rem; line-height: 1.1; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.ra-card-note { font-size: 0.75rem; color: var(--body-quiet-color); }
+
+.ra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.ra-panel { border: 1px solid var(--hairline-color); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+.ra-panel h2 { font-size: 0.85rem; font-weight: 600; margin: 0 0 2px; padding: 0; background: none; color: var(--body-fg); }
+.ra-panel .ra-sub { font-size: 0.75rem; color: var(--body-quiet-color); margin: 0 0 14px; }
+
+.ra-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; border-bottom: 1px solid var(--border-color); }
+.ra-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
+.ra-col-bar { width: 100%; max-width: 22px; background: var(--ra-bar); border-radius: 2px 2px 0 0; min-height: 1px; }
+.ra-col-bar.alt { background: var(--ra-bar-2); }
+.ra-col-n { font-size: 0.65rem; color: var(--body-quiet-color); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.ra-axis { display: flex; gap: 4px; margin-top: 4px; }
+.ra-axis span { flex: 1; text-align: center; font-size: 0.65rem; color: var(--body-quiet-color); }
+
+.ra-rows { list-style: none; margin: 0; padding: 0; }
+.ra-rows li { display: grid; grid-template-columns: 9.5rem 1fr 3rem; align-items: center; gap: 10px; padding: 5px 0; font-size: 0.8rem; list-style: none; }
+.ra-track { height: 8px; background: var(--ra-track); border-radius: 4px; overflow: hidden; }
+.ra-fill { height: 100%; background: var(--ra-bar); }
+.ra-fill.poor { background: var(--ra-bad); } .ra-fill.good { background: var(--ra-warn); } .ra-fill.excellent { background: var(--ra-good); }
+.ra-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--body-quiet-color); }
+
+.ra-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.ra-table td { padding: 7px 0; border-bottom: 1px solid var(--hairline-color); vertical-align: top; }
+.ra-table tr:last-child td { border-bottom: 0; }
+.ra-table td.r { text-align: right; white-space: nowrap; color: var(--body-quiet-color); }
+.ra-score { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ra-score.excellent { color: var(--ra-good); } .ra-score.good { color: var(--ra-warn); } .ra-score.poor { color: var(--ra-bad); }
+
+.ra-status { list-style: none; margin: 0; padding: 0; }
+.ra-status li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--hairline-color); font-size: 0.8rem; list-style: none; }
+.ra-status li:last-child { border-bottom: 0; }
+.ra-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: var(--ra-bad); }
+.ra-dot.ok { background: var(--ra-good); }
+.ra-status strong { display: block; font-weight: 600; }
+.ra-status span.d { color: var(--body-quiet-color); }
+
+.ra-empty { color: var(--body-quiet-color); font-size: 0.8rem; padding: 8px 0; }
+.ra-h { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 1.25rem; margin: 30px 0 12px; }
+
+@media (max-width: 1024px) {
+  .ra-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  #header { padding: 10px 16px; }
+  .ra-card { border-right: 0; border-bottom: 1px solid var(--hairline-color); }
+  .ra-rows li { grid-template-columns: 7rem 1fr 2.5rem; }
+}
+
+/* Fieldset and inline headings: Django's forms.css loads after this file, so these need the extra "body". */
+body fieldset .fieldset-heading,
+body fieldset .inline-heading,
+body :not(.inline-related) .collapse summary {
+  background: var(--darkened-bg);
+  color: var(--body-fg);
+  border: 0;
+  border-bottom: 1px solid var(--hairline-color);
+  font-weight: 600; font-size: 0.85rem;
+}
+body fieldset.module { border: 1px solid var(--hairline-color); border-radius: 8px; overflow: hidden; }
+/* Hide the small repeated object name Django prints above each inline row. */
+body .inline-group .tabular tr.has_original td { padding-top: 8px; }
+body .inline-group .tabular td.original p { display: none; }

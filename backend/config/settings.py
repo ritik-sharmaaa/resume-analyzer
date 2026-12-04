@@ -46,7 +46,7 @@ if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "core.apps.ResumeAdminConfig",  # Django admin with the ResumeAI dashboard
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "rest_framework.authtoken",
+    "core",
     "accounts",
     "analysis",
 ]
@@ -76,7 +77,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -99,6 +100,13 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
 
 # Database-backed cache so rate limits are shared by all server processes.
 # Created with: python manage.py createcachetable
@@ -139,7 +147,10 @@ REST_FRAMEWORK = {
         "otp_request": os.getenv("THROTTLE_OTP_REQUEST", "30/hour"),
         "otp_verify": os.getenv("THROTTLE_OTP_VERIFY", "30/hour"),
         "social": "60/hour",
-        "analyze": os.getenv("THROTTLE_ANALYZE", "30/day"),
+        "login": os.getenv("THROTTLE_LOGIN", "40/hour"),
+        "contact": "10/hour",
+        # Burst protection only. The daily limit per account is set in the admin (Site settings).
+        "analyze": os.getenv("THROTTLE_ANALYZE", "30/hour"),
     },
 }
 

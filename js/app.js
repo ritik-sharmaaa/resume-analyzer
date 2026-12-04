@@ -1,19 +1,16 @@
-/* ============================================================
-   ResumeAI: core (config, API client, auth, router, utils)
-   ============================================================ */
+/* ResumeAI: core (settings, API client, router, sign-in state, helpers) */
 
 // ── Site details ──────────────────────────────────────────
-// Fill these in before launch. They appear on the Contact,
-// Privacy Policy and Terms pages. Leave a value empty and the
-// pages will leave that line out instead of showing a placeholder.
+// These appear on the Contact, Privacy and Terms pages. Leave a value
+// empty and the pages leave that line out instead of showing a placeholder.
 const SITE = {
-  name:      'ResumeAI',
-  owner:     '',          // Your full legal name or company name
-  email:     '',          // Public contact address, e.g. on your custom domain
-  domain:    'ritiksharma.live',
-  apiBase:   'https://api.ritiksharma.live',  // Django backend in production
-  updated:   '3 November 2026',
-  law:       'India'
+  name:    'ResumeAI',
+  owner:   '',          // Your full legal name or company name
+  email:   '',          // Public contact address, e.g. on your custom domain
+  domain:  'ritiksharma.live',
+  apiBase: 'https://api.ritiksharma.live',  // Django backend in production
+  updated: '4 December 2026',
+  law:     'India'
 };
 
 // Local development talks to the Django server on port 8000.
@@ -57,22 +54,28 @@ const API = {
     if (res.status === 401 && token) {
       this.setToken(null);
       App.user = null;
+      UI.toast('Your session ended. Please sign in again.');
       App.go('login');
     }
     if (!res.ok) {
       const msg = data?.error || data?.detail || `Something went wrong (error ${res.status}).`;
-      throw Object.assign(new Error(msg), { code: data?.code || String(res.status), status: res.status });
+      throw Object.assign(new Error(msg), { code: data?.code || String(res.status), status: res.status, field: data?.field, fields: data?.fields });
     }
     return data;
   },
 
-  get(p)        { return this.request('GET', p); },
-  post(p, body) { return this.request('POST', p, body ?? {}); },
-  patch(p, body){ return this.request('PATCH', p, body); },
-  del(p)        { return this.request('DELETE', p); }
+  get(p)         { return this.request('GET', p); },
+  post(p, body)  { return this.request('POST', p, body ?? {}); },
+  patch(p, body) { return this.request('PATCH', p, body); },
+  del(p)         { return this.request('DELETE', p); }
 };
 
-// ── App ───────────────────────────────────────────────────
+// ── App and router ────────────────────────────────────────
+// Routes look like #home, #login, #report/42.
+const PRIVATE = ['overview', 'analyze', 'report', 'history', 'profile'];
+const GUEST_ONLY = ['login', 'signup', 'forgot'];
+const ALIASES = { dashboard: 'overview', analyzer: 'analyze', result: 'report', features: 'about' };
+
 const App = {
   user: null,
   config: null,
@@ -81,31 +84,37 @@ const App = {
     // Accounts used to live only in the browser. They are not used any more.
     try { ['ru_user', 'ru_users', 'ru_reports'].forEach(k => localStorage.removeItem(k)); } catch {}
 
-    if (API.token()) {
-      try { this.user = await API.get('/api/me'); }
-      catch { this.user = null; }
-    }
+    const me = API.token() ? API.get('/api/me').catch(() => null) : Promise.resolve(null);
+    const [user] = await Promise.all([me, this.loadConfig()]);
+    this.user = user;
     window.addEventListener('hashchange', () => this.route());
+    document.addEventListener('click', e => UI.closeMenus(e));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') UI.closeMenus(); });
     this.route();
   },
 
   async loadConfig() {
-    if (this.config) return this.config;
+    if (this.config && !this.config.offline) return this.config;
     try { this.config = await API.get('/api/auth/config'); }
-    catch { this.config = { email_otp: true, google_client_id: null, apple_client_id: null, offline: true }; }
+    catch { this.config = { password: true, email_otp: true, signups_open: true, offline: true, experience_levels: [] }; }
     return this.config;
   },
 
+  parse() {
+    const raw = decodeURIComponent(location.hash.slice(1)) || 'home';
+    const [name, ...rest] = raw.split('/');
+    return { page: ALIASES[name] || name, param: rest.join('/') };
+  },
+
   route() {
-    const hash = window.location.hash.slice(1) || 'home';
-    const protected_ = ['dashboard','analyzer','result','profile'];
-    const authOnly   = ['login','signup'];
-
-    if (protected_.includes(hash) && !this.user) { location.hash = 'login'; return; }
-    if (authOnly.includes(hash)   && this.user)  { location.hash = 'dashboard'; return; }
-
-    Pages.render(hash);
-    window.scrollTo(0,0);
+    const { page, param } = this.parse();
+    if (PRIVATE.includes(page) && !this.user) {
+      sessionStorage.setItem('ru_after', location.hash);
+      location.hash = 'login';
+      return;
+    }
+    if (GUEST_ONLY.includes(page) && this.user) { location.hash = 'overview'; return; }
+    Pages.render(page, param);
   },
 
   go(page) {
@@ -114,29 +123,37 @@ const App = {
   }
 };
 
-// ── Auth ──────────────────────────────────────────────────
+// ── Sign-in state ─────────────────────────────────────────
 const Auth = {
-  signedIn(data) {
+  signedIn(data, how) {
     API.setToken(data.token);
     App.user = data.user;
-    UI.toast(data.created ? 'Account created.' : 'Signed in.', 'ok');
-    App.go(data.created && !data.user.name ? 'profile' : 'dashboard');
+    UI.toast(data.created ? 'Your account is ready.' : how || 'Signed in.');
+    let next = 'overview';
+    try {
+      const saved = sessionStorage.getItem('ru_after');
+      sessionStorage.removeItem('ru_after');
+      if (saved && !/login|signup|forgot/.test(saved)) next = saved.slice(1);
+    } catch {}
+    App.go(next);
   },
 
-  requestCode(email)            { return API.post('/api/auth/otp/request', { email }); },
-  async verifyCode(email, code, name) { this.signedIn(await API.post('/api/auth/otp/verify', { email, code, name })); },
-  async google(credential)      { this.signedIn(await API.post('/api/auth/google', { credential })); },
-  async apple(id_token, name)   { this.signedIn(await API.post('/api/auth/apple', { id_token, name })); },
+  async login(email, password)       { this.signedIn(await API.post('/api/auth/login', { email, password })); },
+  register(name, email, password)    { return API.post('/api/auth/register', { name, email, password }); },
+  async confirmSignup(email, code)   { this.signedIn(await API.post('/api/auth/register/verify', { email, code })); },
+  forgot(email)                      { return API.post('/api/auth/password/forgot', { email }); },
+  async reset(email, code, password) { this.signedIn(await API.post('/api/auth/password/reset', { email, code, password }), 'Password changed. You are signed in.'); },
+  requestCode(email)                 { return API.post('/api/auth/otp/request', { email }); },
+  async verifyCode(email, code)      { this.signedIn(await API.post('/api/auth/otp/verify', { email, code })); },
+  async google(credential)           { this.signedIn(await API.post('/api/auth/google', { credential })); },
+  async apple(id_token, name)        { this.signedIn(await API.post('/api/auth/apple', { id_token, name })); },
 
   async logout() {
     try { await API.post('/api/auth/logout'); } catch {}
     API.setToken(null);
     App.user = null;
+    UI.toast('Signed out.');
     App.go('home');
-  },
-
-  async updateName(name) {
-    App.user = await API.patch('/api/me', { name });
   },
 
   async deleteAccount() {
@@ -152,10 +169,15 @@ const Reports = {
   all()      { return API.get('/api/reports'); },
   get(id)    { return API.get(`/api/reports/${encodeURIComponent(id)}`); },
   del(id)    { return API.del(`/api/reports/${encodeURIComponent(id)}`); },
-  analyze(file) {
+  analyze(file, target_role, job_description) {
     const fd = new FormData();
     fd.append('file', file);
+    if (target_role) fd.append('target_role', target_role);
+    if (job_description) fd.append('job_description', job_description);
     return API.post('/api/analyze', fd);
+  },
+  rerun(resumeId, target_role, job_description) {
+    return API.post(`/api/resumes/${encodeURIComponent(resumeId)}/analyze`, { target_role, job_description });
   }
 };
 
@@ -176,54 +198,109 @@ const Scripts = {
   }
 };
 
-// ── UI Utils ──────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────
 const UI = {
   // Escape text before it goes into innerHTML (file names, AI output, profile fields).
   esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
 
-  toast(msg, type = 'default', ms = 3200) {
+  $(id) { return document.getElementById(id); },
+
+  toast(msg, ms = 3200) {
     let el = document.getElementById('toast');
     if (!el) {
       el = document.createElement('div');
       el.id = 'toast';
       el.className = 'toast';
       el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
     el.textContent = msg;
-    el.className = `toast ${type === 'ok' ? 'ok' : type === 'err' ? 'err' : ''}`;
     el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove('show'), ms);
   },
 
-  date(iso) {
-    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  date(iso, withTime = false) {
+    const d = new Date(iso);
+    const opts = { day: 'numeric', month: 'short', year: 'numeric' };
+    if (withTime) Object.assign(opts, { hour: 'numeric', minute: '2-digit' });
+    return d.toLocaleString('en-IN', opts);
   },
 
-  showErr(id, msg) {
+  ago(iso) {
+    const s = Math.round((Date.now() - new Date(iso)) / 1000);
+    if (s < 60) return 'just now';
+    const m = Math.round(s / 60); if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60); if (h < 24) return `${h} hour${h > 1 ? 's' : ''} ago`;
+    const d = Math.round(h / 24); if (d < 7) return `${d} day${d > 1 ? 's' : ''} ago`;
+    return this.date(iso);
+  },
+
+  level(score) { return score >= 75 ? 'excellent' : score >= 45 ? 'good' : 'poor'; },
+  levelWord(level) { return { excellent: 'Strong', good: 'Getting there', poor: 'Needs work' }[level] || ''; },
+
+  // Show or clear the message box with the given id.
+  msg(id, text, kind = 'err') {
     const el = document.getElementById(id);
     if (!el) return;
-    el.textContent = msg;
-    el.style.display = msg ? 'block' : 'none';
+    el.textContent = text || '';
+    el.className = `alert alert-${kind}${text ? ' show' : ''}`;
+    if (text && kind === 'err') el.setAttribute('role', 'alert');
   },
 
   busy(btn, on, label) {
     if (!btn) return;
-    if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || 'Please wait'; btn.disabled = true; }
-    else    { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+    if (on) { btn.dataset.label = btn.innerHTML; btn.textContent = label || 'Please wait…'; btn.disabled = true; }
+    else    { if (btn.dataset.label) btn.innerHTML = btn.dataset.label; btn.disabled = false; }
   },
 
-  toggleSidebar() {
-    document.querySelector('.sidebar')?.classList.toggle('open');
-    document.querySelector('.overlay')?.classList.toggle('show');
+  markInvalid(ids, bad) {
+    ids.forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute('aria-invalid', bad.includes(id) ? 'true' : 'false'); });
   },
 
-  closeSidebar() {
-    document.querySelector('.sidebar')?.classList.remove('open');
-    document.querySelector('.overlay')?.classList.remove('show');
+  closeMenus(e) {
+    document.querySelectorAll('.menu.open').forEach(m => {
+      if (e && m.parentElement.contains(e.target)) return;
+      m.classList.remove('open');
+      m.parentElement.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false');
+    });
+  },
+
+  toggleMenu(btn) {
+    const menu = btn.nextElementSibling;
+    const open = !menu.classList.contains('open');
+    UI.closeMenus();
+    menu.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  },
+
+  validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); },
+
+  kb(bytes) { return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`; },
+
+  // Countdown on a "Resend code" button.
+  cooldown(btn, secs = 60) {
+    if (!btn) return;
+    clearInterval(btn._timer);
+    let left = secs;
+    const tick = () => {
+      if (!document.body.contains(btn)) return clearInterval(btn._timer);
+      if (left <= 0) { clearInterval(btn._timer); btn.disabled = false; btn.textContent = 'Send a new code'; return; }
+      btn.disabled = true; btn.textContent = `Send a new code (${left}s)`; left -= 1;
+    };
+    tick();
+    btn._timer = setInterval(tick, 1000);
+  },
+
+  pwToggle(btn) {
+    const input = btn.previousElementSibling;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Hide' : 'Show';
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   }
 };
 

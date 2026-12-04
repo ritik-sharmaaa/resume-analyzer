@@ -1,0 +1,137 @@
+{% extends "admin/index.html" %}
+{% load i18n log %}
+
+{% block coltype %}colM{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+<div class="ra-dash">
+  {% if dash.announcement %}
+    <div class="ra-banner">Showing on the site: “{{ dash.announcement }}”. <a href="{% url 'admin:core_sitesettings_changelist' %}">Change</a></div>
+  {% endif %}
+  {% if dash.basic_recent %}
+    <div class="ra-banner">{{ dash.basic_recent }} analys{{ dash.basic_recent|pluralize:"is,es" }} this week used the built-in checks only, because Gemini could not be reached. Check the Gemini key and quota.</div>
+  {% endif %}
+
+  <div class="ra-cards">
+    {% for c in dash.cards %}
+      <a class="ra-card" href="{{ c.url }}">
+        <div class="ra-card-label">{{ c.label }}</div>
+        <div class="ra-card-value">{{ c.value }}</div>
+        <div class="ra-card-note">{{ c.note }}</div>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="ra-grid">
+    <section class="ra-panel" aria-labelledby="ra-signups">
+      <h2 id="ra-signups">New accounts</h2>
+      <p class="ra-sub">Per day, last 14 days</p>
+      <div class="ra-chart" role="img" aria-label="New accounts per day for the last 14 days">
+        {% for d in dash.signups %}
+          <div class="ra-col" title="{{ d.label }}: {{ d.n }}">
+            {% if d.n %}<span class="ra-col-n">{{ d.n }}</span>{% endif %}
+            <div class="ra-col-bar" style="height:{{ d.pct }}%"></div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="ra-axis" aria-hidden="true">{% for d in dash.signups %}<span>{{ d.short }}</span>{% endfor %}</div>
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-analyses">
+      <h2 id="ra-analyses">Analyses</h2>
+      <p class="ra-sub">Per day, last 14 days</p>
+      <div class="ra-chart" role="img" aria-label="Analyses per day for the last 14 days">
+        {% for d in dash.analyses %}
+          <div class="ra-col" title="{{ d.label }}: {{ d.n }}">
+            {% if d.n %}<span class="ra-col-n">{{ d.n }}</span>{% endif %}
+            <div class="ra-col-bar alt" style="height:{{ d.pct }}%"></div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="ra-axis" aria-hidden="true">{% for d in dash.analyses %}<span>{{ d.short }}</span>{% endfor %}</div>
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-levels">
+      <h2 id="ra-levels">Scores</h2>
+      <p class="ra-sub">All analyses so far</p>
+      <ul class="ra-rows">
+        {% for l in dash.levels %}
+          <li><span>{{ l.label }}</span><span class="ra-track"><span class="ra-fill {{ l.key }}" style="width:{{ l.pct }}%;display:block"></span></span><span class="ra-num">{{ l.n }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-methods">
+      <h2 id="ra-methods">How people sign in</h2>
+      <p class="ra-sub">{{ dash.method_total }} sign-in{{ dash.method_total|pluralize }} in the last 30 days</p>
+      <ul class="ra-rows">
+        {% for m in dash.methods %}
+          <li><span>{{ m.label }}</span><span class="ra-track"><span class="ra-fill" style="width:{{ m.pct }}%;display:block"></span></span><span class="ra-num">{{ m.n }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-recent">
+      <h2 id="ra-recent">Latest analyses</h2>
+      <p class="ra-sub"><a href="{% url 'admin:analysis_report_changelist' %}">See all</a></p>
+      {% if dash.recent_reports %}
+      <table class="ra-table">
+        {% for r in dash.recent_reports %}
+          <tr>
+            <td><a href="{% url 'admin:analysis_report_change' r.pk %}">{{ r.filename|truncatechars:34 }}</a><br><span style="color:var(--body-quiet-color)">{{ r.user.email }}</span></td>
+            <td class="r"><span class="ra-score {{ r.level }}">{{ r.score }}</span><br>{{ r.created_at|timesince }} ago</td>
+          </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="ra-empty">No analyses yet.</p>{% endif %}
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-users">
+      <h2 id="ra-users">Newest accounts</h2>
+      <p class="ra-sub"><a href="{% url 'admin:accounts_user_changelist' %}">See all</a></p>
+      {% if dash.recent_users %}
+      <table class="ra-table">
+        {% for u in dash.recent_users %}
+          <tr>
+            <td><a href="{% url 'admin:accounts_user_change' u.pk %}">{{ u.email }}</a><br><span style="color:var(--body-quiet-color)">{{ u.name|default:"No name yet" }}</span></td>
+            <td class="r">{{ u.date_joined|timesince }} ago</td>
+          </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="ra-empty">No accounts yet.</p>{% endif %}
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-status">
+      <h2 id="ra-status">System status</h2>
+      <p class="ra-sub">Read from the server settings. Change these in backend/.env (or the host's environment) and restart.</p>
+      <ul class="ra-status">
+        {% for s in dash.status %}
+          <li><span class="ra-dot{% if s.ok %} ok{% endif %}" aria-hidden="true"></span><div><strong>{{ s.label }}</strong><span class="d">{% if s.ok %}OK: {% else %}Needs attention: {% endif %}{{ s.detail }}</span></div></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="ra-panel" aria-labelledby="ra-log">
+      <h2 id="ra-log">Your recent changes</h2>
+      <p class="ra-sub">Edits you made in this admin</p>
+      {% get_admin_log 8 as admin_log for_user user %}
+      {% if admin_log %}
+      <table class="ra-table">
+        {% for entry in admin_log %}
+          <tr>
+            <td>{% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr|truncatechars:40 }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr|truncatechars:40 }}</a>{% endif %}<br><span style="color:var(--body-quiet-color)">{% if entry.is_addition %}Added{% elif entry.is_change %}Changed{% else %}Deleted{% endif %}{% if entry.content_type %} · {{ entry.content_type.name|capfirst }}{% endif %}</span></td>
+            <td class="r">{{ entry.action_time|timesince }} ago</td>
+          </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="ra-empty">Nothing yet. Changes you save here show up in this list.</p>{% endif %}
+    </section>
+  </div>
+
+  <h2 class="ra-h">Data</h2>
+</div>
+{% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+</div>
+{% endblock %}
